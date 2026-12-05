@@ -135,11 +135,13 @@ async function loadAnalyticsData(options = {}) {
 
   try {
     const [txRes, subRes] = await Promise.all([
-      client
-        .from('transactions')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('transaction_date', { ascending: false }),
+      typeof fetchAllUserTransactions === 'function'
+        ? fetchAllUserTransactions(client, user.id)
+        : client
+            .from('transactions')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('transaction_date', { ascending: false }),
       client
         .from('subscriptions')
         .select('*')

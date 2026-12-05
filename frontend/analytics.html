@@ -9,6 +9,8 @@
     content="AI & Machine Learning expense forecasting, category variance, and automated spending pattern insights.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="modulepreload" href="js/pattern-waves.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/ogl@1.0.11/+esm">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/glass-surface.css">
   <link rel="stylesheet" href="css/app-theme.css">
@@ -644,12 +646,9 @@
   <script src="js/smart-insights.js"></script>
   <script type="module" src="js/analytics.js"></script>
   <script src="js/chatbot.js"></script>
-  <script>
-    requestAnimationFrame(() => {
-      const mountBg = () => import('./js/pattern-waves.js').then(m => m.mountPatternWavesBackground(document.getElementById('bg')));
-      if ('requestIdleCallback' in window) requestIdleCallback(mountBg, { timeout: 250 });
-      else setTimeout(mountBg, 50);
-    });
+  <script type="module">
+    import { mountPatternWavesBackground } from './js/pattern-waves.js';
+    mountPatternWavesBackground(document.getElementById('bg'));
   </script>
 </body>
 

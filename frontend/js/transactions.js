@@ -17,9 +17,15 @@ window.transactionsJsActive = true;
 window.initTransactionTable = function() {};
 function initTransactionTable() {}
 
-// Global state for transactions
+// Global state for transactions & pagination
 let allTransactions = [];
+let filteredTransactions = [];
 let editingTransactionId = null;
+let currentPage = 1;
+let pageSize = (() => {
+  const saved = parseInt(localStorage.getItem('vaultwealth_tx_page_size') || '50', 10);
+  return [25, 50, 100].includes(saved) ? saved : 50;
+})();
 
 function onReady(fn) {
   if (document.readyState === 'loading') {
@@ -106,11 +112,13 @@ async function loadTransactions(options = {}) {
       }
     }
 
-    const { data, error } = await client
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('transaction_date', { ascending: false });
+    const { data, error } = typeof fetchAllUserTransactions === 'function'
+      ? await fetchAllUserTransactions(client, user.id)
+      : await client
+          .from('transactions')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('transaction_date', { ascending: false });
 
     if (error) {
       console.error('[VaultWealth] Error fetching transactions:', error);
@@ -161,14 +169,18 @@ async function loadTransactions(options = {}) {
 }
 
 /**
- * 2. Renders transaction rows into the HTML table
+ * 2. Renders the current page of transaction rows into the HTML table
  */
-function renderTransactionsTable(transactions) {
+function renderTransactionsTable(transactions, options = {}) {
   const tableBody = document.getElementById('transactionsTableBody');
   const countSpan = document.getElementById('txCountSpan') || document.querySelector('.table-container + div span');
   if (!tableBody) return;
 
-  if (!transactions || transactions.length === 0) {
+  filteredTransactions = Array.isArray(transactions) ? transactions : [];
+  if (options.resetPage) currentPage = 1;
+
+  const totalFiltered = filteredTransactions.length;
+  if (totalFiltered === 0) {
     tableBody.innerHTML = `
       <tr>
         <td colspan="6" style="text-align: center; padding: 3rem 1rem;">
@@ -191,11 +203,20 @@ function renderTransactionsTable(transactions) {
       </tr>
     `;
     if (countSpan) countSpan.innerHTML = 'Showing <strong>0</strong> transactions';
+    renderPaginationControls(1);
     return;
   }
 
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+
+  const startIdx = (currentPage - 1) * pageSize;
+  const endIdx = Math.min(startIdx + pageSize, totalFiltered);
+  const pageRows = filteredTransactions.slice(startIdx, endIdx);
+
   let html = '';
-  transactions.forEach(tx => {
+  pageRows.forEach(tx => {
     const isIncome = tx.type === 'income';
     const amountClass = isIncome ? 'amount-income' : 'amount-expense';
     const badgeClass = isIncome ? 'badge-income' : 'badge-category';
@@ -238,8 +259,70 @@ function renderTransactionsTable(transactions) {
   });
 
   tableBody.innerHTML = html;
+
   if (countSpan) {
-    countSpan.innerHTML = `Showing <strong>${transactions.length}</strong> of <strong>${allTransactions.length}</strong> transactions`;
+    const rangeText = `<strong>${(startIdx + 1).toLocaleString('en-IN')}–${endIdx.toLocaleString('en-IN')}</strong>`;
+    const filteredText = `<strong>${totalFiltered.toLocaleString('en-IN')}</strong>`;
+    if (totalFiltered !== allTransactions.length) {
+      countSpan.innerHTML = `Showing ${rangeText} of ${filteredText} matching (${allTransactions.length.toLocaleString('en-IN')} total)`;
+    } else {
+      countSpan.innerHTML = `Showing ${rangeText} of ${filteredText} transactions`;
+    }
+  }
+
+  renderPaginationControls(totalPages);
+}
+
+/**
+ * 2b. Renders windowed pagination buttons (Previous, 1 ... p-1 p p+1 ... N, Next)
+ */
+function renderPaginationControls(totalPages) {
+  const container = document.getElementById('txPaginationControls');
+  if (!container) return;
+
+  const pages = [];
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    if (currentPage > 3) pages.push('...');
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(totalPages - 1, currentPage + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (currentPage < totalPages - 2) pages.push('...');
+    pages.push(totalPages);
+  }
+
+  let html = `<button type="button" class="btn btn-secondary btn-sm" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>Previous</button>`;
+
+  pages.forEach(p => {
+    if (p === '...') {
+      html += `<span style="padding: 0 0.25rem; color: var(--text-muted); font-size: 0.8rem;">…</span>`;
+    } else {
+      const isActive = p === currentPage;
+      html += `<button type="button" class="btn ${isActive ? 'btn-primary' : 'btn-secondary'} btn-sm" data-page="${p}" ${isActive ? 'aria-current="page"' : ''}>${p}</button>`;
+    }
+  });
+
+  html += `<button type="button" class="btn btn-secondary btn-sm" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>Next</button>`;
+
+  container.innerHTML = html;
+}
+
+function goToTransactionsPage(page) {
+  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
+  const next = Math.min(Math.max(1, page), totalPages);
+  if (next === currentPage) return;
+  currentPage = next;
+  renderTransactionsTable(filteredTransactions);
+
+  // Scroll smoothly back to the top of the table if scrolled down
+  const tableContainer = document.querySelector('.table-container');
+  if (tableContainer) {
+    const rect = tableContainer.getBoundingClientRect();
+    if (rect.top < 80) {
+      tableContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 }
 
@@ -251,10 +334,34 @@ function initFilterControls() {
   const typeButtons = document.querySelectorAll('[data-filter-type]');
   const categorySelect = document.getElementById('txCategoryFilter');
   const monthSelect = document.getElementById('txMonthFilter');
+  const pageSizeSelect = document.getElementById('txPageSizeSelect');
+  const paginationContainer = document.getElementById('txPaginationControls');
 
   let activeType = 'all';
+  let searchDebounceTimer = null;
 
-  function applyFilters() {
+  if (pageSizeSelect) {
+    pageSizeSelect.value = String(pageSize);
+    pageSizeSelect.addEventListener('change', () => {
+      const nextSize = parseInt(pageSizeSelect.value, 10);
+      if ([25, 50, 100].includes(nextSize)) {
+        pageSize = nextSize;
+        localStorage.setItem('vaultwealth_tx_page_size', String(pageSize));
+        renderTransactionsTable(filteredTransactions, { resetPage: true });
+      }
+    });
+  }
+
+  if (paginationContainer) {
+    paginationContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-page]');
+      if (!btn || btn.disabled) return;
+      const targetPage = parseInt(btn.getAttribute('data-page'), 10);
+      if (!Number.isNaN(targetPage)) goToTransactionsPage(targetPage);
+    });
+  }
+
+  function applyFilters(resetPage = false) {
     const query = (searchInput?.value || '').toLowerCase().trim();
     const category = categorySelect?.value || 'all';
     const month = monthSelect?.value || 'all';
@@ -280,15 +387,18 @@ function initFilterControls() {
       return true;
     });
 
-    renderTransactionsTable(filtered);
+    renderTransactionsTable(filtered, { resetPage });
   }
 
-  // Export filter function so loadTransactions can trigger it
-  window.applyTransactionFilters = applyFilters;
+  // Export filter function so loadTransactions can trigger it (preserves current page)
+  window.applyTransactionFilters = () => applyFilters(false);
 
-  // Bind Search input
+  // Bind Search input (debounced for silky typing across large ledgers)
   if (searchInput) {
-    searchInput.addEventListener('input', applyFilters);
+    searchInput.addEventListener('input', () => {
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => applyFilters(true), 120);
+    });
   }
 
   // Bind Type segmented buttons
@@ -297,13 +407,13 @@ function initFilterControls() {
       typeButtons.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeType = btn.getAttribute('data-filter-type');
-      applyFilters();
+      applyFilters(true);
     });
   });
 
   // Bind Dropdowns
-  if (categorySelect) categorySelect.addEventListener('change', applyFilters);
-  if (monthSelect) monthSelect.addEventListener('change', applyFilters);
+  if (categorySelect) categorySelect.addEventListener('change', () => applyFilters(true));
+  if (monthSelect) monthSelect.addEventListener('change', () => applyFilters(true));
 }
 
 /**

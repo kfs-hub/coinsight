@@ -178,6 +178,35 @@ function getUserAvatarUrl(user) {
 }
 
 /**
+ * Fetches all transactions for a user in 1,000-row PostgREST pages so accounts
+ * with >1,000 transactions are never silently truncated by Supabase's default cap.
+ * Accounts with <1,000 rows complete in a single request.
+ */
+async function fetchAllUserTransactions(client, userId) {
+  const PAGE_SIZE = 1000;
+  const MAX_ROWS = 10000;
+  const allRows = [];
+
+  for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
+    const { data, error } = await client
+      .from('transactions')
+      .select('*')
+      .eq('user_id', userId)
+      .order('transaction_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(offset, offset + PAGE_SIZE - 1);
+
+    if (error) return { data: null, error };
+    if (!data || data.length === 0) break;
+
+    allRows.push(...data);
+    if (data.length < PAGE_SIZE) break;
+  }
+
+  return { data: allRows, error: null };
+}
+
+/**
  * Helper to check if a valid user session is active (deduplicated per page load)
  */
 async function getCurrentUser() {

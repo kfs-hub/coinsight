@@ -306,8 +306,8 @@
   flex-shrink: 0;
 }
 
-/* ── Tablet / phone ────────────────────────────────────────── */
-@media (max-width: 768px) {
+/* ── Tablet / phone (matches mobile-nav breakpoint at 900px) ── */
+@media (max-width: 900px) {
   /* Sit above the floating .mobile-nav capsule (68px tall, 18px from bottom) */
   .vw-chat-launcher {
     right: 16px;
