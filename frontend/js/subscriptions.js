@@ -53,7 +53,7 @@ onReady(async () => {
 
   // 6. Run cleanup & due-renewal maintenance once per session in the background
   //    so switching to /subscriptions never blocks on 2 extra sequential DB round-trips
-  if (!sessionStorage.getItem('vw_sub_maintenance_done')) {
+  if (!window.VaultOnboarding?.isDemoMode() && !sessionStorage.getItem('vw_sub_maintenance_done')) {
     sessionStorage.setItem('vw_sub_maintenance_done', '1');
     (async () => {
       try {
@@ -381,6 +381,13 @@ function renderSubscriptionSkeletons() {
 }
 
 async function loadSubscriptions(options = {}) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    subscriptionsList = window.VaultOnboarding.getDemoSubscriptions();
+    renderAllViews();
+    window.VaultLoader?.done();
+    return;
+  }
+
   const client = getSupabaseClient();
   const user = options.user || await getCurrentUser();
 
@@ -657,6 +664,21 @@ function renderSubscriptionsList() {
 
   // Handle Empty State
   if (filtered.length === 0) {
+    const isFiltered = Boolean(activeSearchQuery || activeSubFilter !== 'all' || activeCycleFilter !== 'all' || activeChartFilter);
+    const presets = window.VaultOnboarding?.POPULAR_SUB_PRESETS || [];
+    const presetHtml = !isFiltered && presets.length ? `
+      <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.25rem;">Quick-add a popular service in 1 click:</div>
+      <div class="vw-preset-row">
+        ${presets.map((p, idx) => `
+          <button type="button" class="vw-preset-chip" onclick="window.openAddSubscriptionWithPreset(${idx})">
+            <img src="${p.logo}" alt="" onerror="this.style.display='none'" style="${p.logo.includes('apple.svg') ? 'filter: brightness(0) invert(1);' : ''}">
+            <span>${p.name}</span>
+            <span class="vw-preset-price">₹${p.amount}/mo</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : '';
+
     const emptyHtml = `
       <div class="sub-empty-state">
         <div class="sub-empty-icon">
@@ -666,19 +688,23 @@ function renderSubscriptionsList() {
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
         </div>
-        <div class="sub-empty-title">No subscriptions found</div>
+        <div class="sub-empty-title">${isFiltered ? 'No matching subscriptions' : 'Track your recurring bills effortlessly'}</div>
         <div class="sub-empty-desc">
-          ${activeSearchQuery || activeSubFilter !== 'all' || activeCycleFilter !== 'all'
+          ${isFiltered
             ? 'Try adjusting your search terms or active filters.'
-            : 'Add your recurring expenses like Netflix, Spotify, or Gym to keep track of renewal dates and monthly commitments.'}
+            : 'Pick a popular service below, add a custom subscription, or upload a bank statement to auto-detect recurring charges.'}
         </div>
-        <button class="btn btn-primary btn-sm" onclick="openTransactionModalWithSubscription()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          Add Subscription
-        </button>
+        ${presetHtml}
+        <div class="vw-empty-cta-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="openAddSubscription()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Add Custom Subscription
+          </button>
+          ${!isFiltered ? '<button type="button" class="btn btn-secondary btn-sm" onclick="openStatementUploadModal()">Auto-Detect from Statement</button>' : ''}
+        </div>
       </div>
     `;
 
@@ -1383,6 +1409,10 @@ async function handleSubscriptionFormSubmit(e) {
 }
 
 async function deleteSubscriptionConfirm(subId) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to manage your real subscriptions.');
+    return;
+  }
   if (!confirm('Are you sure you want to remove this subscription from your tracker?')) return;
 
   const client = getSupabaseClient();
@@ -1409,6 +1439,10 @@ async function deleteSubscriptionConfirm(subId) {
 }
 
 async function toggleSubStatus(subId) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to pause or resume real subscriptions.');
+    return;
+  }
   const sub = subscriptionsList.find(s => s.id === subId);
   if (!sub) return;
 
@@ -1435,6 +1469,10 @@ async function toggleSubStatus(subId) {
  * and rolls the next_billing_date forward.
  */
 async function logExpenseNow(subId) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to log real renewal expenses.');
+    return;
+  }
   const sub = subscriptionsList.find(s => s.id === subId);
   if (!sub) return;
 
@@ -1533,6 +1571,27 @@ function syncSubLogoSwatches(activeLogo, isManual = false) {
 function syncSubColorSwatches(activeColor) {
   syncSubLogoSwatches(activeColor, false);
 }
+
+window.openAddSubscriptionWithPreset = function(presetIndex) {
+  const presets = window.VaultOnboarding?.POPULAR_SUB_PRESETS || [];
+  const preset = presets[presetIndex];
+  openAddSubscription();
+  if (!preset) return;
+
+  const nameInput = document.getElementById('subFormName');
+  const amountInput = document.getElementById('subFormAmount');
+  const catSelect = document.getElementById('subFormCategory');
+
+  if (nameInput) {
+    nameInput.value = preset.name;
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  if (amountInput) amountInput.value = String(preset.amount);
+  if (catSelect) {
+    const hasOpt = Array.from(catSelect.options).some(o => o.value === preset.category);
+    if (hasOpt) catSelect.value = preset.category;
+  }
+};
 
 function openAddSubscription() {
   if (typeof window.openTransactionModalWithSubscription === 'function') {

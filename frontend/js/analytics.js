@@ -105,6 +105,15 @@ function renderAnalyticsAll(txList, subList) {
 }
 
 async function loadAnalyticsData(options = {}) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    renderAnalyticsAll(
+      window.VaultOnboarding.getDemoTransactions(),
+      window.VaultOnboarding.getDemoSubscriptions()
+    );
+    window.VaultLoader?.done();
+    return;
+  }
+
   const client = getSupabaseClient();
   if (!client) {
     renderAnalyticsAll([], []);
@@ -527,19 +536,37 @@ function setForecastUIState(reason, n) {
     canvas.style.display = 'none';
     const container = canvas.parentElement;
     let emptyNotice = document.getElementById('mlEmptyNotice');
+    const progressPct = Math.min(100, Math.round((Math.min(n, MIN_MONTHS) / MIN_MONTHS) * 100));
+    const emptyMarkup = `
+      <div style="font-size: 2rem; margin-bottom: 0.45rem; display: flex; justify-content: center; color: #38bdf8;">
+        ${typeof getSvgIcon === 'function' ? getSvgIcon('lightbulb', '', { width: 34, height: 34 }) : ''}
+      </div>
+      <p style="font-size: 0.92rem; font-weight: 600; color: var(--text-primary); margin: 0;">Unlock AI Expense Forecasting</p>
+      <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0.3rem 0 0; max-width: 390px; line-height: 1.5;">
+        Forecasting needs at least ${MIN_MONTHS} complete months of expenses (the current unfinished month is excluded). Upload a 3+ month bank statement to unlock it immediately.
+      </p>
+      <div class="vw-forecast-progress">
+        <div class="vw-forecast-progress__label">
+          <span>Historical data progress</span>
+          <strong>${Math.min(n, MIN_MONTHS)} of ${MIN_MONTHS} months</strong>
+        </div>
+        <div class="vw-forecast-progress__track">
+          <div class="vw-forecast-progress__fill" style="width: ${progressPct}%;"></div>
+        </div>
+      </div>
+      <div class="vw-empty-cta-actions">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openStatementUploadModal()">Upload Bank Statement</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.VaultOnboarding?.enterDemoMode()">Preview with Demo Data</button>
+      </div>
+    `;
     if (!emptyNotice && container) {
       emptyNotice = document.createElement('div');
       emptyNotice.id = 'mlEmptyNotice';
-      emptyNotice.style.cssText = 'height: 100%; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); text-align: center; padding: 2rem;';
-      emptyNotice.innerHTML = `
-        <div style="font-size: 2rem; margin-bottom: 0.5rem; display: flex; justify-content: center; color: #38bdf8;">
-          ${typeof getSvgIcon === 'function' ? getSvgIcon('lightbulb', '', { width: 36, height: 36 }) : ''}
-        </div>
-        <p style="font-size: 0.875rem; font-weight: 500; color: var(--text-primary);">Awaiting Historical Transaction Series</p>
-        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">The forecast needs at least ${MIN_MONTHS} complete months of expense logs (the current unfinished month is not counted).</p>
-      `;
+      emptyNotice.style.cssText = 'height: 100%; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); text-align: center; padding: 1.5rem;';
+      emptyNotice.innerHTML = emptyMarkup;
       container.appendChild(emptyNotice);
     } else if (emptyNotice) {
+      emptyNotice.innerHTML = emptyMarkup;
       emptyNotice.style.display = 'flex';
     }
   }

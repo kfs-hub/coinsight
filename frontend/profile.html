@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/pattern-waves.css">
   <link rel="stylesheet" href="css/chatbot.css">
   <link rel="stylesheet" href="css/skeletons.css">
+  <link rel="stylesheet" href="css/onboarding.css">
   <script src="js/loading-state.js"></script>
 </head>
 <body>
@@ -188,6 +189,26 @@
             </div>
           </div>
 
+          <!-- Guided Walkthrough & Demo Sandbox -->
+          <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+            <div>
+              <label class="form-label" style="margin-bottom: 0.2rem;">Guided Tour &amp; Demo Preview</label>
+              <p style="color: var(--text-secondary); font-size: 0.8125rem;">
+                Replay the 30-second interactive walkthrough or explore VaultWealth with safe sample data.
+              </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" id="btnReplayTour" class="btn btn-secondary btn-sm"
+                onclick="window.VaultOnboarding?.resetAllToursAndReplay()">
+                Replay All Page Tours
+              </button>
+              <button type="button" id="btnLaunchDemoMode" class="btn btn-secondary btn-sm"
+                onclick="window.VaultOnboarding?.enterDemoMode()">
+                Try Demo Mode
+              </button>
+            </div>
+          </div>
+
           <!-- Data Export -->
           <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle);">
             <label class="form-label">Data Portability</label>
@@ -277,6 +298,7 @@
   <script src="js/auth.js"></script>
   <script src="js/mock-data.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/onboarding.js"></script>
   <script src="js/glass-surface.js"></script>
   <script src="js/notifications.js"></script>
   <script src="js/profile.js"></script>

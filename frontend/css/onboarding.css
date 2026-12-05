@@ -1,0 +1,690 @@
+/* ==========================================================================
+   VaultWealth — New-User Onboarding, Demo Mode, Spotlight Tour & Empty States
+   Matches VaultWealth's obsidian liquid-glass aesthetic across desktop & mobile.
+   ========================================================================== */
+
+/* ── 1. Demo Mode Top Banner ──────────────────────────────────────────────── */
+.vw-demo-banner {
+  position: sticky;
+  top: 76px;
+  z-index: 95;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto 0.25rem;
+  padding: 0 2rem;
+  pointer-events: none;
+}
+
+.vw-demo-banner__inner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.95rem 0.6rem 1.1rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.18) 0%, rgba(18, 15, 28, 0.92) 55%, rgba(139, 92, 246, 0.16) 100%);
+  border: 1px solid rgba(129, 140, 248, 0.36);
+  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+.vw-demo-banner__info {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.vw-demo-banner__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #818cf8;
+  box-shadow: 0 0 10px rgba(129, 140, 248, 0.9);
+  flex-shrink: 0;
+  animation: vw-pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes vw-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+
+.vw-demo-banner__text {
+  font-size: 0.8125rem;
+  color: #f4f3f7;
+  line-height: 1.35;
+}
+
+.vw-demo-banner__text strong {
+  color: #c7d2fe;
+  font-weight: 600;
+}
+
+.vw-demo-banner__text span {
+  color: var(--text-secondary);
+}
+
+.vw-demo-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* ── 2. Dashboard Welcome Hero (0 Transactions State) ─────────────────────── */
+.vw-onboarding-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.vw-welcome-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 2rem 2rem 1.85rem;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+    rgba(18, 15, 28, 0.84);
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+.vw-welcome-hero__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.vw-welcome-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(129, 140, 248, 0.3);
+  margin-bottom: 0.85rem;
+}
+
+.vw-welcome-hero__title {
+  font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: #ffffff;
+  margin: 0;
+}
+
+.vw-welcome-hero__title em {
+  font-style: normal;
+  font-weight: 600;
+  background: linear-gradient(135deg, #f4f3f7 25%, #a5b4fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.vw-welcome-hero__subtitle {
+  margin-top: 0.55rem;
+  max-width: 660px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.vw-welcome-hero__tour-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-medium);
+  color: rgba(244, 243, 247, 0.85);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.vw-welcome-hero__tour-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.vw-welcome-paths {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.vw-path-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.55rem;
+  padding: 1.15rem 1.2rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.22s ease,
+              background 0.22s ease,
+              box-shadow 0.22s ease;
+}
+
+.vw-path-card:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+}
+
+.vw-path-card--primary {
+  background: linear-gradient(155deg, rgba(99, 102, 241, 0.18) 0%, rgba(139, 92, 246, 0.08) 100%);
+  border-color: rgba(129, 140, 248, 0.42);
+}
+
+.vw-path-card--primary:hover {
+  background: linear-gradient(155deg, rgba(99, 102, 241, 0.26) 0%, rgba(139, 92, 246, 0.12) 100%);
+  border-color: rgba(165, 180, 252, 0.65);
+}
+
+.vw-path-card__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.vw-path-card__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+
+.vw-path-card--primary .vw-path-card__icon {
+  background: rgba(99, 102, 241, 0.24);
+  border-color: rgba(129, 140, 248, 0.4);
+  color: #c7d2fe;
+}
+
+.vw-path-card__badge {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+.vw-path-card__title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-top: 0.15rem;
+}
+
+.vw-path-card__desc {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.vw-path-card__cta {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #a5b4fc;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* ── 3. Interactive Getting Started Checklist ─────────────────────────────── */
+.vw-checklist-card {
+  padding: 1.15rem 1.4rem;
+  border-radius: var(--radius-lg);
+  background: rgba(18, 15, 28, 0.76);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.vw-checklist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.vw-checklist-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.vw-checklist-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0;
+}
+
+.vw-checklist-progress-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background: rgba(99, 102, 241, 0.16);
+  color: #c7d2fe;
+  border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.vw-checklist-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 0.9rem;
+}
+
+.vw-checklist-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1 0%, #34d399 100%);
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vw-checklist-dismiss {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.vw-checklist-dismiss:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.vw-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.vw-check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vw-check-item:hover:not(.is-done) {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(129, 140, 248, 0.4);
+  transform: translateY(-1px);
+}
+
+.vw-check-item.is-done {
+  opacity: 0.72;
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.22);
+}
+
+.vw-check-circle {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: transparent;
+  transition: all 0.2s ease;
+}
+
+.vw-check-item.is-done .vw-check-circle {
+  background: #10b981;
+  border-color: #10b981;
+  color: #09080e;
+}
+
+.vw-check-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.vw-check-item.is-done .vw-check-label {
+  text-decoration: line-through;
+  color: var(--text-secondary);
+}
+
+/* ── 4. Spotlight Tour Overlay & Tooltip ──────────────────────────────────── */
+.vw-tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: rgba(7, 6, 12, 0.68);
+  transition: opacity 0.25s ease;
+}
+
+.vw-tour-ring {
+  position: fixed;
+  z-index: 9995;
+  border-radius: 16px;
+  border: 2px solid #818cf8;
+  box-shadow:
+    0 0 0 9999px rgba(7, 6, 12, 0.68),
+    0 0 28px rgba(99, 102, 241, 0.55),
+    inset 0 0 12px rgba(129, 140, 248, 0.25);
+  pointer-events: none;
+  transition: top 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              left 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              height 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              border-radius 0.3s ease;
+}
+
+.vw-tour-tooltip {
+  position: fixed;
+  z-index: 9999;
+  width: min(340px, calc(100vw - 24px));
+  padding: 1.2rem 1.25rem 1.1rem;
+  border-radius: 18px;
+  background: rgba(18, 15, 30, 0.96);
+  border: 1px solid rgba(129, 140, 248, 0.42);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: #f4f3f7;
+  transition: top 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              left 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vw-tour-tooltip__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.vw-tour-step-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a5b4fc;
+}
+
+.vw-tour-skip {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.vw-tour-skip:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.vw-tour-tooltip__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0 0 0.4rem;
+  letter-spacing: -0.015em;
+}
+
+.vw-tour-tooltip__body {
+  font-size: 0.825rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 0 0 1rem;
+}
+
+.vw-tour-tooltip__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vw-tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vw-tour-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.vw-tour-dot.is-active {
+  width: 18px;
+  background: #818cf8;
+}
+
+.vw-tour-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* ── 5. Actionable Empty States (Analytics Progress + Sub Presets) ────────── */
+.vw-empty-cta-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.75rem 1.25rem;
+  gap: 0.65rem;
+}
+
+.vw-empty-cta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.4rem;
+}
+
+.vw-forecast-progress {
+  width: 100%;
+  max-width: 280px;
+  margin: 0.45rem auto 0.25rem;
+}
+
+.vw-forecast-progress__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.35rem;
+}
+
+.vw-forecast-progress__track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.vw-forecast-progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  transition: width 0.4s ease;
+}
+
+.vw-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.65rem 0 0.85rem;
+  max-width: 540px;
+}
+
+.vw-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f4f3f7;
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vw-preset-chip:hover {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(129, 140, 248, 0.45);
+  transform: translateY(-1px);
+}
+
+.vw-preset-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.vw-preset-chip span.vw-preset-price {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+/* Toast notification for Demo Mode guardrails */
+.vw-onb-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(14px);
+  z-index: 9998;
+  padding: 0.65rem 1.1rem;
+  border-radius: 9999px;
+  background: rgba(18, 15, 30, 0.96);
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  color: #f4f3f7;
+  font-size: 0.82rem;
+  font-weight: 500;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  pointer-events: none;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.vw-onb-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 1040px) {
+  .vw-welcome-paths {
+    grid-template-columns: 1fr;
+  }
+  .vw-checklist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .vw-demo-banner {
+    top: 68px;
+    padding: 0 1.25rem;
+  }
+  .vw-onb-toast {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  .vw-demo-banner {
+    top: 62px;
+    padding: 0 1rem;
+  }
+  .vw-welcome-hero {
+    padding: 1.35rem 1.15rem 1.25rem;
+  }
+  .vw-checklist-grid {
+    grid-template-columns: 1fr;
+  }
+}

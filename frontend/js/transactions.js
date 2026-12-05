@@ -58,6 +58,17 @@ onReady(async () => {
  * 1. Fetches all transactions for the authenticated user from Supabase
  */
 async function loadTransactions(options = {}) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    allTransactions = window.VaultOnboarding.getDemoTransactions();
+    if (typeof window.applyTransactionFilters === 'function') {
+      window.applyTransactionFilters();
+    } else {
+      renderTransactionsTable(allTransactions);
+    }
+    window.VaultLoader?.done();
+    return;
+  }
+
   const client = getSupabaseClient();
   const tableBody = document.getElementById('transactionsTableBody');
   const countEl = document.getElementById('txCountSpan') || document.querySelector('.table-container + div span');
@@ -569,6 +580,10 @@ function initAddEditModalIntegration() {
  * 5. Pre-fills modal for Editing a Transaction
  */
 window.handleEditClick = function(id) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to edit your real transactions.');
+    return;
+  }
   const tx = allTransactions.find(t => t.id === id);
   if (!tx) return;
 
@@ -631,6 +646,10 @@ window.handleEditClick = function(id) {
  * 6. Deletes a Transaction with Confirmation
  */
 window.handleDeleteClick = async function(id) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to delete your real transactions.');
+    return;
+  }
   const tx = allTransactions.find(t => t.id === id);
   if (!tx) return;
 

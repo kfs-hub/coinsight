@@ -400,6 +400,7 @@ function initLogoutButtons() {
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
       localStorage.removeItem('vaultwealth_demo_session');
+      try { sessionStorage.removeItem('vw_demo_mode_v1'); } catch {}
       window.VaultCache?.clearAll();
       const client = getSupabaseClient();
       if (client) {

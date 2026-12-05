@@ -69,9 +69,10 @@ function renderDashboardSkeletons() {
 /**
  * Renders all dashboard widgets from a transactions + subscriptions pair
  */
-function renderDashboardAll(txList, subsList) {
+function renderDashboardAll(txList, subsList, user = null) {
   currentDashboardTx = txList;
   currentDashboardSubs = subsList;
+  window.VaultOnboarding?.renderDashboardOnboarding(txList, subsList, user);
   updateMetricCards(txList);
   renderRecentTransactions(txList.slice(0, 5));
   renderCategoryDoughnutChart(txList);
@@ -85,16 +86,27 @@ function renderDashboardAll(txList, subsList) {
  * Loads real transaction & subscription data in parallel with stale-while-revalidate caching
  */
 async function loadDashboardData(options = {}) {
+  if (window.VaultOnboarding?.isDemoMode()) {
+    const user = options.user || await getCurrentUser();
+    renderDashboardAll(
+      window.VaultOnboarding.getDemoTransactions(),
+      window.VaultOnboarding.getDemoSubscriptions(),
+      user
+    );
+    window.VaultLoader?.done();
+    return;
+  }
+
   const client = getSupabaseClient();
   if (!client) {
-    renderDashboardAll([], getLocalFallbackSubscriptions());
+    renderDashboardAll([], getLocalFallbackSubscriptions(), null);
     window.VaultLoader?.done();
     return;
   }
 
   const user = options.user || await getCurrentUser();
   if (!user) {
-    renderDashboardAll([], getLocalFallbackSubscriptions());
+    renderDashboardAll([], getLocalFallbackSubscriptions(), null);
     window.VaultLoader?.done();
     return;
   }
@@ -105,7 +117,7 @@ async function loadDashboardData(options = {}) {
   let renderedSignature = null;
 
   if (hasCache) {
-    renderDashboardAll(cachedTx, cachedSubs);
+    renderDashboardAll(cachedTx, cachedSubs, user);
     renderedSignature = JSON.stringify([cachedTx, cachedSubs]);
     window.VaultLoader?.done();
   } else {
@@ -131,7 +143,7 @@ async function loadDashboardData(options = {}) {
 
     if (txRes.error) {
       console.error('[VaultWealth] Error fetching dashboard transactions:', txRes.error);
-      if (!hasCache) renderDashboardAll([], []);
+      if (!hasCache) renderDashboardAll([], [], user);
       return;
     }
 
@@ -143,11 +155,11 @@ async function loadDashboardData(options = {}) {
 
     const freshSignature = JSON.stringify([txList, subList]);
     if (freshSignature !== renderedSignature) {
-      renderDashboardAll(txList, subList);
+      renderDashboardAll(txList, subList, user);
     }
   } catch (err) {
     console.error('[VaultWealth] Unexpected error in loadDashboardData:', err);
-    if (!hasCache) renderDashboardAll([], getLocalFallbackSubscriptions());
+    if (!hasCache) renderDashboardAll([], getLocalFallbackSubscriptions(), user);
   } finally {
     window.VaultLoader?.done();
   }
@@ -248,11 +260,20 @@ function renderRecentTransactions(recentTxs) {
   if (recentTxs.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="4" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
-          <div style="font-size: 1.5rem; margin-bottom: 0.5rem; display: flex; justify-content: center;">
-            ${typeof getSvgIcon === 'function' ? getSvgIcon('memo', '', { width: 32, height: 32 }) : ''}
+        <td colspan="4">
+          <div class="vw-empty-cta-box">
+            <div style="display: flex; justify-content: center; color: #a5b4fc;">
+              ${typeof getSvgIcon === 'function' ? getSvgIcon('memo', '', { width: 32, height: 32 }) : ''}
+            </div>
+            <div style="font-size: 0.9rem; font-weight: 600; color: var(--text-primary);">No transactions recorded yet</div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary); max-width: 340px;">
+              Import a bank statement in seconds or record your first income or expense manually.
+            </div>
+            <div class="vw-empty-cta-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openStatementUploadModal()">Upload Statement</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-open-modal="transactionModal">+ Add Transaction</button>
+            </div>
           </div>
-          No transactions yet. Click <strong>"+ Add Transaction"</strong> to record your first one!
         </td>
       </tr>
     `;
@@ -412,8 +433,12 @@ function renderDashboardUpcomingRenewals(subs) {
 
   if (activeSubs.length === 0) {
     container.innerHTML = `
-      <div style="grid-column: 1 / -1; padding: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
-        No upcoming renewals found. <a href="/subscriptions" style="color: var(--brand-primary); text-decoration: underline;">Add a subscription</a> to start tracking.
+      <div class="vw-empty-cta-box" style="grid-column: 1 / -1; padding: 1.35rem 1rem;">
+        <div style="font-size: 0.86rem; font-weight: 500; color: var(--text-primary);">No upcoming renewals tracked yet</div>
+        <div style="font-size: 0.78rem; color: var(--text-secondary);">Add Netflix, Spotify, or bills manually — or upload a bank statement to auto-detect them.</div>
+        <div class="vw-empty-cta-actions">
+          <a href="/subscriptions" class="btn btn-secondary btn-sm">Set Up Subscriptions</a>
+        </div>
       </div>`;
     return;
   }
