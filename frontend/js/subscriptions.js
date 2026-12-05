@@ -36,30 +36,41 @@ function onReady(fn) {
 }
 
 onReady(async () => {
-  renderSubscriptionSkeletons();
   // 1. Enforce authentication guard
   const user = await requireAuth();
 
   // 2. Setup event listeners
   initSubEventListeners();
 
-  // 3. Clean up runaway recursive subscriptions and process due renewals
-  if (user) {
-    await cleanupRunawaySubscriptions(user.id);
-    await processSubscriptionRenewals(user.id);
-  } else {
-    cleanupLocalRunawaySubscriptions();
-    processLocalRenewalsFallback(new Date().toISOString().split('T')[0]);
-  }
+  // 3. Load & render subscriptions immediately (instant from VaultCache when available)
+  await loadSubscriptions({ user });
 
-  // 4. Load & render subscriptions
-  await loadSubscriptions();
-
-  // 5. Check and display proactive renewal reminders (in-app toasts & native device push)
+  // 4. Check and display proactive renewal reminders (in-app toasts & native device push)
   checkAndDisplayRenewalToasts();
 
-  // 6. Initialize Device Notification Prompt Banner & Header Status
+  // 5. Initialize Device Notification Prompt Banner & Header Status
   initDeviceNotificationBanner();
+
+  // 6. Run cleanup & due-renewal maintenance once per session in the background
+  //    so switching to /subscriptions never blocks on 2 extra sequential DB round-trips
+  if (!sessionStorage.getItem('vw_sub_maintenance_done')) {
+    sessionStorage.setItem('vw_sub_maintenance_done', '1');
+    (async () => {
+      try {
+        if (user) {
+          await cleanupRunawaySubscriptions(user.id);
+          await processSubscriptionRenewals(user.id);
+          await loadSubscriptions({ user, force: true, silent: true });
+        } else {
+          cleanupLocalRunawaySubscriptions();
+          processLocalRenewalsFallback(new Date().toISOString().split('T')[0]);
+          await loadSubscriptions({ force: true, silent: true });
+        }
+      } catch (err) {
+        console.warn('[VaultWealth] Background subscription maintenance notice:', err);
+      }
+    })();
+  }
 });
 
 window.addEventListener('vaultwealth:notif-permission-changed', () => {
@@ -369,11 +380,23 @@ function renderSubscriptionSkeletons() {
   }
 }
 
-async function loadSubscriptions() {
-  window.VaultLoader?.start();
-  renderSubscriptionSkeletons();
+async function loadSubscriptions(options = {}) {
   const client = getSupabaseClient();
-  const user = await getCurrentUser();
+  const user = options.user || await getCurrentUser();
+
+  const cachedSubs = (!options.force && user) ? window.VaultCache?.get(user.id, 'subscriptions') : null;
+  const hasCache = Array.isArray(cachedSubs);
+  let renderedSignature = null;
+
+  if (hasCache) {
+    subscriptionsList = cachedSubs.filter(s => !(s.name || '').toLowerCase().includes('(recurring renewal)'));
+    renderedSignature = JSON.stringify(subscriptionsList);
+    renderAllViews();
+    window.VaultLoader?.done();
+  } else if (!options.silent) {
+    window.VaultLoader?.start();
+    renderSubscriptionSkeletons();
+  }
 
   try {
     if (client && user) {
@@ -386,22 +409,26 @@ async function loadSubscriptions() {
 
         if (error) {
           console.warn('[VaultWealth] Supabase query error, fallback to local storage:', error);
-          loadLocalSubscriptions();
+          if (!hasCache) loadLocalSubscriptions();
         } else {
-          subscriptionsList = (data || []).filter(s => !(s.name || '').toLowerCase().includes('(recurring renewal)'));
+          const freshRaw = data || [];
+          window.VaultCache?.set(user.id, 'subscriptions', freshRaw);
+          subscriptionsList = freshRaw.filter(s => !(s.name || '').toLowerCase().includes('(recurring renewal)'));
         }
       } catch (err) {
         console.warn('[VaultWealth] Error fetching subscriptions:', err);
-        loadLocalSubscriptions();
+        if (!hasCache) loadLocalSubscriptions();
       }
     } else {
       loadLocalSubscriptions();
     }
 
-    // Render all UI views
-    renderAllViews();
+    // Render all UI views only if changed or not yet rendered
+    if (JSON.stringify(subscriptionsList) !== renderedSignature) {
+      renderAllViews();
+    }
   } finally {
-    window.VaultLoader?.done();
+    if (!options.silent) window.VaultLoader?.done();
   }
 }
 
@@ -1376,6 +1403,7 @@ async function deleteSubscriptionConfirm(subId) {
   }
 
   subscriptionsList = subscriptionsList.filter(s => s.id !== subId);
+  if (user) window.VaultCache?.set(user.id, 'subscriptions', subscriptionsList);
   saveLocalSubscriptions();
   renderAllViews();
 }
@@ -1397,6 +1425,7 @@ async function toggleSubStatus(subId) {
   }
 
   sub.status = nextStatus;
+  if (user) window.VaultCache?.set(user.id, 'subscriptions', subscriptionsList);
   saveLocalSubscriptions();
   renderAllViews();
 }

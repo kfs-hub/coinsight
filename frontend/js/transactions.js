@@ -38,20 +38,20 @@ onReady(async () => {
   initFilterControls();
   initAddEditModalIntegration();
 
-  // Initial fetch
-  await loadTransactions();
+  // Initial fetch (uses VaultCache for instant paint when switching pages)
+  await loadTransactions({ user });
 
   // Listen for refresh events (e.g. statement upload or modal submit)
   window.addEventListener('vaultwealth:refresh', async () => {
-    await loadTransactions();
+    window.VaultCache?.clearAll();
+    await loadTransactions({ user, force: true });
   });
 });
 
 /**
  * 1. Fetches all transactions for the authenticated user from Supabase
  */
-async function loadTransactions() {
-  window.VaultLoader?.start();
+async function loadTransactions(options = {}) {
   const client = getSupabaseClient();
   const tableBody = document.getElementById('transactionsTableBody');
   const countEl = document.getElementById('txCountSpan') || document.querySelector('.table-container + div span');
@@ -64,30 +64,46 @@ async function loadTransactions() {
     return;
   }
 
-  if (tableBody) {
-    tableBody.innerHTML = window.SkeletonTemplates
-      ? window.SkeletonTemplates.tableRows(6, 6)
-      : `
-        <tr>
-          <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
-            <span style="display: inline-flex; align-items: center; gap: 0.5rem; justify-content: center;">
-              ${typeof getSvgIcon === 'function' ? getSvgIcon('spinner', 'icon-spin', { width: 18, height: 18 }) : ''}
-              Loading transactions from your Vault...
-            </span>
-          </td>
-        </tr>
-      `;
-  }
-  if (countEl) {
-    countEl.innerHTML = '<span class="skeleton skeleton-text-sm" style="width: 140px; display: inline-block;"></span>';
-  }
-
   try {
-    const user = await getCurrentUser();
+    const user = options.user || await getCurrentUser();
     if (!user) {
       allTransactions = [];
       renderTransactionsTable([]);
       return;
+    }
+
+    const cachedTx = !options.force ? window.VaultCache?.get(user.id, 'transactions') : null;
+    const hasCache = Array.isArray(cachedTx);
+    let renderedSignature = null;
+
+    if (hasCache) {
+      allTransactions = cachedTx;
+      renderedSignature = JSON.stringify(cachedTx);
+      if (typeof window.applyTransactionFilters === 'function') {
+        window.applyTransactionFilters();
+      } else {
+        renderTransactionsTable(allTransactions);
+      }
+      window.VaultLoader?.done();
+    } else {
+      window.VaultLoader?.start();
+      if (tableBody) {
+        tableBody.innerHTML = window.SkeletonTemplates
+          ? window.SkeletonTemplates.tableRows(6, 6)
+          : `
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                <span style="display: inline-flex; align-items: center; gap: 0.5rem; justify-content: center;">
+                  ${typeof getSvgIcon === 'function' ? getSvgIcon('spinner', 'icon-spin', { width: 18, height: 18 }) : ''}
+                  Loading transactions from your Vault...
+                </span>
+              </td>
+            </tr>
+          `;
+      }
+      if (countEl) {
+        countEl.innerHTML = '<span class="skeleton skeleton-text-sm" style="width: 140px; display: inline-block;"></span>';
+      }
     }
 
     const { data, error } = await client
@@ -98,7 +114,7 @@ async function loadTransactions() {
 
     if (error) {
       console.error('[VaultWealth] Error fetching transactions:', error);
-      if (tableBody) {
+      if (!hasCache && tableBody) {
         tableBody.innerHTML = `
           <tr>
             <td colspan="6" style="text-align: center; padding: 2rem; color: var(--color-expense);">
@@ -113,11 +129,16 @@ async function loadTransactions() {
       return;
     }
 
-    allTransactions = data || [];
-    if (typeof window.applyTransactionFilters === 'function') {
-      window.applyTransactionFilters();
-    } else {
-      renderTransactionsTable(allTransactions);
+    const freshTx = data || [];
+    window.VaultCache?.set(user.id, 'transactions', freshTx);
+
+    if (JSON.stringify(freshTx) !== renderedSignature) {
+      allTransactions = freshTx;
+      if (typeof window.applyTransactionFilters === 'function') {
+        window.applyTransactionFilters();
+      } else {
+        renderTransactionsTable(allTransactions);
+      }
     }
 
   } catch (err) {
@@ -420,8 +441,8 @@ function initAddEditModalIntegration() {
         window.setTransactionModalType('expense');
       }
 
-      // Refresh table or page data
-      await loadTransactions();
+      // Refresh table or page data (bust cache once; vaultwealth:refresh triggers reload)
+      window.VaultCache?.clearAll();
       window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
 
     } catch (err) {
@@ -529,7 +550,8 @@ window.handleDeleteClick = async function(id) {
     }
 
     // Refresh transaction list
-    await loadTransactions();
+    window.VaultCache?.clearAll();
+    await loadTransactions({ force: true });
 
   } catch (err) {
     console.error('[VaultWealth] Error deleting transaction:', err);

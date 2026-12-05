@@ -372,6 +372,7 @@ function initClearData() {
 
       if (error) throw error;
 
+      window.VaultCache?.clearAll();
       alert('All transactions have been permanently cleared.');
       window.location.href = '/dashboard';
 

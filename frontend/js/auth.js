@@ -12,6 +12,7 @@
 // Initialize event listeners when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   initAuthForms();
+  initGoogleIdentitySignIn();
   initOAuthButtons();
   handleAuthPageState();
   initLogoutButtons();
@@ -150,7 +151,136 @@ function initAuthForms() {
 }
 
 /**
- * 1b. Initializes OAuth sign-in buttons (Google)
+ * 1a. Generates a cryptographically secure nonce pair for Google Identity Services.
+ *     Google receives the SHA-256 hex digest; Supabase signInWithIdToken receives the raw nonce.
+ */
+async function generateGoogleNonce() {
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  const rawNonce = btoa(binary);
+  const encoded = new TextEncoder().encode(rawNonce);
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoded);
+  const hashedNonce = Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return { rawNonce, hashedNonce };
+}
+
+/**
+ * 1b. Initializes Google Identity Services (signInWithIdToken) so Google shows
+ *     "VaultWealth" / your own site instead of <project-ref>.supabase.co.
+ *     Falls back seamlessly to the standard OAuth button if GIS cannot load.
+ */
+function initGoogleIdentitySignIn() {
+  const slot = document.querySelector('[data-google-signin]');
+  if (!slot) return;
+
+  const clientId = typeof GOOGLE_AUTH_CONFIG !== 'undefined' ? GOOGLE_AUTH_CONFIG.clientId : '';
+  if (!clientId || clientId.startsWith('YOUR_GOOGLE')) return;
+
+  // Web Crypto subtle.digest requires a secure context (HTTPS or localhost)
+  if (!window.crypto || !window.crypto.subtle) return;
+
+  const buttonContainer = slot.querySelector('.google-gsi-btn');
+  const alertId = slot.getAttribute('data-alert-target') || 'authAlert';
+  const alertBox = document.getElementById(alertId);
+  if (!buttonContainer) return;
+
+  let currentRawNonce = null;
+  let isAuthenticating = false;
+
+  const setupGsi = async () => {
+    try {
+      const { rawNonce, hashedNonce } = await generateGoogleNonce();
+      currentRawNonce = rawNonce;
+
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        nonce: hashedNonce,
+        ux_mode: 'popup',
+        context: document.getElementById('registerForm') ? 'signup' : 'signin',
+        itp_support: true,
+        use_fedcm_for_prompt: true,
+        callback: async (response) => {
+          if (isAuthenticating) return;
+          if (!response || !response.credential) {
+            showAuthAlert(alertBox, 'Google did not return a sign-in credential. Please try again.', 'error');
+            return;
+          }
+
+          const client = getSupabaseClient();
+          if (!client) {
+            showAuthAlert(alertBox, 'Supabase is not configured properly. Check config.js.', 'error');
+            return;
+          }
+
+          isAuthenticating = true;
+          showAuthAlert(alertBox, 'Signing in with Google...', 'info');
+
+          try {
+            const { error } = await client.auth.signInWithIdToken({
+              provider: 'google',
+              token: response.credential,
+              nonce: currentRawNonce
+            });
+
+            if (error) {
+              showAuthAlert(alertBox, formatOAuthError(error.message), 'error');
+              isAuthenticating = false;
+              await setupGsi();
+              return;
+            }
+
+            showAuthAlert(alertBox, 'Signed in with Google! Redirecting...', 'success');
+            setTimeout(() => {
+              window.location.href = '/dashboard';
+            }, 600);
+          } catch (err) {
+            showAuthAlert(alertBox, 'Could not complete Google sign-in. Please try again.', 'error');
+            isAuthenticating = false;
+            await setupGsi();
+          }
+        }
+      });
+
+      const measuredWidth = Math.floor(slot.getBoundingClientRect().width || 340);
+      const buttonWidth = Math.min(400, Math.max(240, measuredWidth));
+
+      buttonContainer.innerHTML = '';
+      window.google.accounts.id.renderButton(buttonContainer, {
+        type: 'standard',
+        theme: 'filled_black',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'pill',
+        logo_alignment: 'center',
+        width: buttonWidth
+      });
+
+      slot.classList.add('gsi-ready');
+    } catch (err) {
+      console.warn('[VaultWealth] Could not initialize Google Identity Services, keeping OAuth fallback:', err);
+    }
+  };
+
+  // GIS script loads async/defer — wait briefly until google.accounts.id is ready
+  const startedAt = Date.now();
+  const waitForGsi = () => {
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      setupGsi();
+      return;
+    }
+    if (Date.now() - startedAt < 6000) {
+      setTimeout(waitForGsi, 100);
+    }
+  };
+  waitForGsi();
+}
+
+/**
+ * 1c. Initializes fallback OAuth sign-in buttons (used if GIS script is blocked)
  */
 function initOAuthButtons() {
   const oauthButtons = document.querySelectorAll('[data-oauth-provider]');
@@ -270,6 +400,7 @@ function initLogoutButtons() {
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
       localStorage.removeItem('vaultwealth_demo_session');
+      window.VaultCache?.clearAll();
       const client = getSupabaseClient();
       if (client) {
         try {

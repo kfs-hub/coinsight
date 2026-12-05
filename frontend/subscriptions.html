@@ -9,10 +9,11 @@
     content="Track recurring subscriptions, monthly burn rate, upcoming renewals, and auto-generated ledger expenses.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/glass-surface.css">
   <link rel="stylesheet" href="css/app-theme.css">
   <link rel="stylesheet" href="css/pattern-waves.css">
   <link rel="stylesheet" href="css/modern-charts.css">
-  <link rel="stylesheet" href="css/upload.css">
   <link rel="stylesheet" href="css/subscriptions.css">
   <link rel="stylesheet" href="css/chatbot.css">
   <link rel="stylesheet" href="css/skeletons.css">
@@ -836,17 +837,8 @@
     </div>
   </div>
 
-  <!-- Supabase JS Client CDN & App Scripts -->
+  <!-- Supabase JS Client CDN & App Scripts (SheetJS/PDF.js lazy-loaded on Upload click) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- SheetJS for Excel parsing -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <!-- pdf.js for PDF parsing -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (typeof pdfjsLib !== 'undefined') {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 
   <!-- Application scripts -->
@@ -855,17 +847,17 @@
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/mock-data.js"></script>
-  <script src="js/loading-state.js"></script>
   <script src="js/app.js"></script>
-  <script src="js/statement-parser.js"></script>
-  <script src="js/statement-upload.js"></script>
   <script src="js/glass-surface.js"></script>
   <script src="js/notifications.js"></script>
   <script src="js/subscriptions.js"></script>
   <script src="js/chatbot.js"></script>
-  <script type="module">
-    import { mountPatternWavesBackground } from './js/pattern-waves.js';
-    mountPatternWavesBackground(document.getElementById('bg'));
+  <script>
+    requestAnimationFrame(() => {
+      const mountBg = () => import('./js/pattern-waves.js').then(m => m.mountPatternWavesBackground(document.getElementById('bg')));
+      if ('requestIdleCallback' in window) requestIdleCallback(mountBg, { timeout: 250 });
+      else setTimeout(mountBg, 50);
+    });
   </script>
 </body>
 

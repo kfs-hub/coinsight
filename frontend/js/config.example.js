@@ -18,3 +18,8 @@ const SUPABASE_CONFIG = {
   // Example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
   anonKey: 'YOUR_SUPABASE_ANON_KEY'
 };
+
+// Public Google OAuth Web Client ID (used with Google Identity Services + signInWithIdToken)
+const GOOGLE_AUTH_CONFIG = {
+  clientId: 'YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com'
+};

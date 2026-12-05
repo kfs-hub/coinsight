@@ -11,6 +11,71 @@
 
 // Global client reference
 let supabaseClient = null;
+let cachedUserPromise = null;
+
+/**
+ * Per-user sessionStorage cache (stale-while-revalidate) so page switches
+ * render immediately without waiting on fresh Supabase round-trips.
+ */
+const VaultCache = {
+  PREFIX: 'vw_cache_v1_',
+  DEFAULT_TTL_MS: 10 * 60 * 1000, // 10 minutes
+
+  _key(userId, name) {
+    return `${this.PREFIX}${userId}_${name}`;
+  },
+
+  get(userId, name, ttlMs = this.DEFAULT_TTL_MS) {
+    if (!userId || !name) return null;
+    try {
+      const raw = sessionStorage.getItem(this._key(userId, name));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.ts !== 'number' || Date.now() - parsed.ts > ttlMs) {
+        return null;
+      }
+      return parsed.data;
+    } catch {
+      return null;
+    }
+  },
+
+  set(userId, name, data) {
+    if (!userId || !name) return;
+    try {
+      sessionStorage.setItem(this._key(userId, name), JSON.stringify({ ts: Date.now(), data }));
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  },
+
+  invalidate(userId, names) {
+    if (!userId) {
+      this.clearAll();
+      return;
+    }
+    try {
+      const list = Array.isArray(names) ? names : ['transactions', 'subscriptions'];
+      list.forEach((name) => sessionStorage.removeItem(this._key(userId, name)));
+    } catch {}
+  },
+
+  clearAll() {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (k && (k.startsWith(this.PREFIX) || k === 'vw_sub_maintenance_done')) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => sessionStorage.removeItem(k));
+    } catch {}
+  }
+};
+
+window.VaultCache = VaultCache;
+window.addEventListener('vaultwealth:refresh', () => VaultCache.clearAll());
 
 /**
  * Initializes and returns the Supabase client instance.
@@ -40,6 +105,12 @@ function getSupabaseClient() {
         detectSessionInUrl: true,
         persistSession: true,
         autoRefreshToken: true
+      }
+    });
+    supabaseClient.auth.onAuthStateChange((event) => {
+      cachedUserPromise = null;
+      if (event === 'SIGNED_OUT') {
+        VaultCache.clearAll();
       }
     });
     return supabaseClient;
@@ -107,21 +178,28 @@ function getUserAvatarUrl(user) {
 }
 
 /**
- * Helper to check if a valid user session is active
+ * Helper to check if a valid user session is active (deduplicated per page load)
  */
 async function getCurrentUser() {
   const client = getSupabaseClient();
   if (!client) return null;
 
-  try {
-    const { data: { session }, error } = await client.auth.getSession();
-    if (error || !session) return null;
-    cleanOAuthCallbackUrl();
-    return session.user;
-  } catch (err) {
-    console.error('[VaultWealth] Error fetching current user session:', err);
-    return null;
+  if (!cachedUserPromise) {
+    cachedUserPromise = (async () => {
+      try {
+        const { data: { session }, error } = await client.auth.getSession();
+        if (error || !session) return null;
+        cleanOAuthCallbackUrl();
+        return session.user;
+      } catch (err) {
+        console.error('[VaultWealth] Error fetching current user session:', err);
+        cachedUserPromise = null;
+        return null;
+      }
+    })();
   }
+
+  return cachedUserPromise;
 }
 
 /**

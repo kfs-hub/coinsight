@@ -22,15 +22,14 @@ function onReady(fn) {
 }
 
 onReady(async () => {
-  renderAnalyticsSkeletons();
   const user = await requireAuth();
   if (!user) return;
 
-  await loadAnalyticsData();
+  await loadAnalyticsData({ user });
 
   window.addEventListener('vaultwealth:refresh', async () => {
-    renderAnalyticsSkeletons();
-    await loadAnalyticsData();
+    window.VaultCache?.clearAll();
+    await loadAnalyticsData({ user, force: true });
   });
 });
 
@@ -95,68 +94,78 @@ function renderAnalyticsSkeletons() {
   }
 }
 
-async function loadAnalyticsData() {
-  window.VaultLoader?.start();
-  renderAnalyticsSkeletons();
+function renderAnalyticsAll(txList, subList) {
+  cachedAnalyticsTx = txList;
+  cachedAnalyticsSubs = subList;
+  computeAnalyticsMetrics(txList);
+  renderCategoryBarChart(txList);
+  renderCashFlowPieChart(txList);
+  runMLForecasting(txList);
+  renderSubscriptionAnalytics(subList, txList);
+}
 
+async function loadAnalyticsData(options = {}) {
   const client = getSupabaseClient();
   if (!client) {
-    computeAnalyticsMetrics([]);
-    renderCategoryBarChart([]);
-    renderCashFlowPieChart([]);
-    generateSmartInsightsFeed([]);
-    runMLForecasting([]);
+    renderAnalyticsAll([], []);
     window.VaultLoader?.done();
     return;
   }
 
-  const user = await getCurrentUser();
+  const user = options.user || await getCurrentUser();
   if (!user) {
-    computeAnalyticsMetrics([]);
-    renderCategoryBarChart([]);
-    renderCashFlowPieChart([]);
-    generateSmartInsightsFeed([]);
-    runMLForecasting([]);
+    renderAnalyticsAll([], []);
     window.VaultLoader?.done();
     return;
+  }
+
+  const cachedTx = !options.force ? window.VaultCache?.get(user.id, 'transactions') : null;
+  const cachedSubs = !options.force ? window.VaultCache?.get(user.id, 'subscriptions') : null;
+  const hasCache = Array.isArray(cachedTx) && Array.isArray(cachedSubs);
+  let renderedSignature = null;
+
+  if (hasCache) {
+    renderAnalyticsAll(cachedTx, cachedSubs);
+    renderedSignature = JSON.stringify([cachedTx, cachedSubs]);
+    window.VaultLoader?.done();
+  } else {
+    window.VaultLoader?.start();
+    renderAnalyticsSkeletons();
   }
 
   try {
-    const { data: transactions, error } = await client
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('transaction_date', { ascending: false });
+    const [txRes, subRes] = await Promise.all([
+      client
+        .from('transactions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('transaction_date', { ascending: false }),
+      client
+        .from('subscriptions')
+        .select('*')
+        .eq('user_id', user.id)
+    ]);
 
-    if (error) {
-      console.error('[VaultWealth] Error loading analytics data:', error);
-      computeAnalyticsMetrics([]);
-      renderCategoryBarChart([]);
-      renderCashFlowPieChart([]);
-      generateSmartInsightsFeed([]);
-      runMLForecasting([]);
+    if (txRes.error) {
+      console.error('[VaultWealth] Error loading analytics data:', txRes.error);
+      if (!hasCache) renderAnalyticsAll([], []);
       return;
     }
 
-    const txList = transactions || [];
-    cachedAnalyticsTx = txList;
-    computeAnalyticsMetrics(txList);
-    renderCategoryBarChart(txList);
-    renderCashFlowPieChart(txList);
-    generateSmartInsightsFeed(txList, cachedAnalyticsSubs);
-    runMLForecasting(txList);
+    const txList = txRes.data || [];
+    const subList = (!subRes.error && subRes.data) ? subRes.data : [];
 
-    // Compute subscription commitments analytics
-    await computeSubscriptionAnalytics(client, user, txList);
+    window.VaultCache?.set(user.id, 'transactions', txList);
+    window.VaultCache?.set(user.id, 'subscriptions', subList);
+
+    const freshSignature = JSON.stringify([txList, subList]);
+    if (freshSignature !== renderedSignature) {
+      renderAnalyticsAll(txList, subList);
+    }
 
   } catch (err) {
     console.error('[VaultWealth] Unexpected error in loadAnalyticsData:', err);
-    computeAnalyticsMetrics([]);
-    renderCategoryBarChart([]);
-    renderCashFlowPieChart([]);
-    generateSmartInsightsFeed([]);
-    runMLForecasting([]);
-    await computeSubscriptionAnalytics(null, null, []);
+    if (!hasCache) renderAnalyticsAll([], []);
   } finally {
     window.VaultLoader?.done();
   }
@@ -304,34 +313,9 @@ function generateSmartInsightsFeed(transactions, subscriptions = cachedAnalytics
 }
 
 /**
- * Computes recurring subscription commitment ratio and smart insight
+ * Computes recurring subscription commitment ratio and smart insight from already-fetched arrays
  */
-async function computeSubscriptionAnalytics(client, user, transactions) {
-  let subs = [];
-  if (client && user) {
-    try {
-      const { data, error } = await client
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id);
-      if (!error && data) {
-        subs = data;
-      }
-    } catch {
-      subs = [];
-    }
-  } else {
-    const raw = localStorage.getItem('vaultwealth_subscriptions');
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        subs = Array.isArray(parsed) ? parsed.filter(s => !String(s.id).startsWith('sub-mock-')) : [];
-      } catch {
-        subs = [];
-      }
-    }
-  }
-
+function renderSubscriptionAnalytics(subs, transactions) {
   let monthlyBurn = 0;
   let activeSubs = [];
   let topSub = null;

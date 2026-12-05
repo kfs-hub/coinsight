@@ -18,16 +18,15 @@ function onReady(fn) {
 }
 
 onReady(async () => {
-  renderDashboardSkeletons();
   const user = await requireAuth();
   if (!user) return;
 
-  await loadDashboardData();
+  await loadDashboardData({ user });
 
   // Listen for refresh events (e.g. when user adds transaction via modal)
   window.addEventListener('vaultwealth:refresh', async () => {
-    renderDashboardSkeletons();
-    await loadDashboardData();
+    window.VaultCache?.clearAll();
+    await loadDashboardData({ user, force: true });
   });
 });
 
@@ -68,72 +67,98 @@ function renderDashboardSkeletons() {
 }
 
 /**
- * Loads real transaction data from Supabase and updates all dashboard modules
+ * Renders all dashboard widgets from a transactions + subscriptions pair
  */
-async function loadDashboardData() {
-  window.VaultLoader?.start();
-  renderDashboardSkeletons();
+function renderDashboardAll(txList, subsList) {
+  currentDashboardTx = txList;
+  currentDashboardSubs = subsList;
+  updateMetricCards(txList);
+  renderRecentTransactions(txList.slice(0, 5));
+  renderCategoryDoughnutChart(txList);
+  renderMonthlyTrendChart(txList);
+  updateSubscriptionMetrics(subsList);
+  renderDashboardUpcomingRenewals(subsList);
+  renderDashboardInsights(txList, subsList);
+}
 
+/**
+ * Loads real transaction & subscription data in parallel with stale-while-revalidate caching
+ */
+async function loadDashboardData(options = {}) {
   const client = getSupabaseClient();
   if (!client) {
-    updateMetricCards([]);
-    renderRecentTransactions([]);
-    renderCategoryDoughnutChart([]);
-    renderMonthlyTrendChart([]);
-    renderDashboardInsights([]);
+    renderDashboardAll([], getLocalFallbackSubscriptions());
     window.VaultLoader?.done();
     return;
   }
 
-  const user = await getCurrentUser();
+  const user = options.user || await getCurrentUser();
   if (!user) {
-    updateMetricCards([]);
-    renderRecentTransactions([]);
-    renderCategoryDoughnutChart([]);
-    renderMonthlyTrendChart([]);
-    renderDashboardInsights([]);
+    renderDashboardAll([], getLocalFallbackSubscriptions());
     window.VaultLoader?.done();
     return;
+  }
+
+  const cachedTx = !options.force ? window.VaultCache?.get(user.id, 'transactions') : null;
+  const cachedSubs = !options.force ? window.VaultCache?.get(user.id, 'subscriptions') : null;
+  const hasCache = Array.isArray(cachedTx) && Array.isArray(cachedSubs);
+  let renderedSignature = null;
+
+  if (hasCache) {
+    renderDashboardAll(cachedTx, cachedSubs);
+    renderedSignature = JSON.stringify([cachedTx, cachedSubs]);
+    window.VaultLoader?.done();
+  } else {
+    window.VaultLoader?.start();
+    renderDashboardSkeletons();
   }
 
   try {
-    const { data: transactions, error } = await client
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('transaction_date', { ascending: false });
+    const [txRes, subRes] = await Promise.all([
+      client
+        .from('transactions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('transaction_date', { ascending: false }),
+      client
+        .from('subscriptions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('next_billing_date', { ascending: true })
+    ]);
 
-    if (error) {
-      console.error('[VaultWealth] Error fetching dashboard transactions:', error);
-      updateMetricCards([]);
-      renderRecentTransactions([]);
-      renderCategoryDoughnutChart([]);
-      renderMonthlyTrendChart([]);
-      renderDashboardInsights([]);
+    if (txRes.error) {
+      console.error('[VaultWealth] Error fetching dashboard transactions:', txRes.error);
+      if (!hasCache) renderDashboardAll([], []);
       return;
     }
 
-    const txList = transactions || [];
-    currentDashboardTx = txList;
-    updateMetricCards(txList);
-    renderRecentTransactions(txList.slice(0, 5));
-    renderCategoryDoughnutChart(txList);
-    renderMonthlyTrendChart(txList);
-    renderDashboardInsights(txList, currentDashboardSubs);
+    const txList = txRes.data || [];
+    const subList = (!subRes.error && subRes.data) ? subRes.data : [];
 
-    // Load and update subscription metrics and renewals widget
-    await loadDashboardSubscriptions(client, user);
+    window.VaultCache?.set(user.id, 'transactions', txList);
+    window.VaultCache?.set(user.id, 'subscriptions', subList);
 
+    const freshSignature = JSON.stringify([txList, subList]);
+    if (freshSignature !== renderedSignature) {
+      renderDashboardAll(txList, subList);
+    }
   } catch (err) {
     console.error('[VaultWealth] Unexpected error in loadDashboardData:', err);
-    updateMetricCards([]);
-    renderRecentTransactions([]);
-    renderCategoryDoughnutChart([]);
-    renderMonthlyTrendChart([]);
-    renderDashboardInsights([]);
-    await loadDashboardSubscriptions(null, null);
+    if (!hasCache) renderDashboardAll([], getLocalFallbackSubscriptions());
   } finally {
     window.VaultLoader?.done();
+  }
+}
+
+function getLocalFallbackSubscriptions() {
+  const raw = localStorage.getItem('vaultwealth_subscriptions');
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(s => !String(s.id).startsWith('sub-mock-')) : [];
+  } catch {
+    return [];
   }
 }
 

@@ -15,10 +15,32 @@ onReady(() => {
   initNavigationHighlight();
   initNavbarScroll();
   initTransactionModal();
+  initSpeculationPrefetch();
   if (window.GlassSurface && typeof window.GlassSurface.init === 'function') {
     window.GlassSurface.init();
   }
 });
+
+/**
+ * Prefetches sibling app routes on hover/pointerdown in browsers supporting Speculation Rules
+ */
+function initSpeculationPrefetch() {
+  if (!HTMLScriptElement.supports || !HTMLScriptElement.supports('speculationrules')) return;
+  if (document.querySelector('script[data-vault-speculation]')) return;
+
+  const spec = document.createElement('script');
+  spec.type = 'speculationrules';
+  spec.dataset.vaultSpeculation = 'true';
+  spec.textContent = JSON.stringify({
+    prefetch: [
+      {
+        urls: ['/dashboard', '/transactions', '/subscriptions', '/analytics', '/profile'],
+        eagerness: 'moderate'
+      }
+    ]
+  });
+  document.head.appendChild(spec);
+}
 
 /**
  * 1. Highlights active navigation links matching current file URL
@@ -527,4 +549,81 @@ function closeModal(modal) {
   modal.classList.remove('active');
   document.body.style.overflow = '';
 }
+
+/**
+ * On-demand loader for Bank Statement Upload (SheetJS + PDF.js + parser + modal).
+ * Keeps ~1.35 MB of heavy parsing libraries off initial page load across all tabs.
+ */
+(function initLazyStatementUploader() {
+  if (typeof window.openStatementUploadModal === 'function') return;
+
+  let loadPromise = null;
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) {
+        resolve();
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.body.appendChild(s);
+    });
+  }
+
+  function loadStylesheet(href) {
+    if (document.querySelector(`link[href="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.appendChild(link);
+  }
+
+  async function ensureUploadBundleLoaded() {
+    if (!loadPromise) {
+      loadPromise = (async () => {
+        loadStylesheet('css/upload.css');
+        // Load vendor libraries in parallel, then parser & upload UI in order
+        await Promise.all([
+          typeof XLSX !== 'undefined'
+            ? Promise.resolve()
+            : loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'),
+          typeof pdfjsLib !== 'undefined'
+            ? Promise.resolve()
+            : loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js')
+        ]);
+        if (typeof pdfjsLib !== 'undefined') {
+          pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        if (typeof window.StatementParser === 'undefined') {
+          await loadScript('js/statement-parser.js');
+        }
+        await loadScript('js/statement-upload.js');
+      })().catch((err) => {
+        loadPromise = null;
+        throw err;
+      });
+    }
+    return loadPromise;
+  }
+
+  window.openStatementUploadModal = async function lazyOpenStatementUploadModal() {
+    window.VaultLoader?.start();
+    try {
+      await ensureUploadBundleLoaded();
+      if (window.openStatementUploadModal !== lazyOpenStatementUploadModal) {
+        window.openStatementUploadModal();
+      }
+    } catch (err) {
+      console.error('[VaultWealth] Could not load statement upload module:', err);
+      alert('Failed to load the statement upload module. Please check your connection and try again.');
+    } finally {
+      window.VaultLoader?.done();
+    }
+  };
+})();
 
