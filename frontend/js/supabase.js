@@ -35,12 +35,75 @@ function getSupabaseClient() {
   }
 
   try {
-    supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+    supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
+      auth: {
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true
+      }
+    });
     return supabaseClient;
   } catch (err) {
     console.error('[VaultWealth] Error initializing Supabase client:', err);
     return null;
   }
+}
+
+/**
+ * Extracts OAuth error details from URL query string or hash fragment (if any).
+ */
+function getOAuthErrorFromUrl() {
+  const hashStr = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+  const searchStr = window.location.search ? window.location.search.replace(/^\?/, '') : '';
+  const hashParams = new URLSearchParams(hashStr);
+  const searchParams = new URLSearchParams(searchStr);
+
+  const error = searchParams.get('error') || hashParams.get('error');
+  const description = searchParams.get('error_description') || hashParams.get('error_description');
+  const code = searchParams.get('error_code') || hashParams.get('error_code');
+
+  if (!error && !description && !code) return null;
+  return { error, description, code };
+}
+
+/**
+ * Strips sensitive OAuth callback parameters from the address bar after session establishment.
+ */
+function cleanOAuthCallbackUrl() {
+  const hasAuthHash = /access_token=|refresh_token=|provider_token=/.test(window.location.hash);
+  const searchParams = new URLSearchParams(window.location.search);
+  const hasAuthCode = searchParams.has('code');
+
+  if (hasAuthHash || hasAuthCode) {
+    searchParams.delete('code');
+    const nextSearch = searchParams.toString();
+    const cleanUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : '');
+    window.history.replaceState({}, document.title, cleanUrl);
+  }
+}
+
+/**
+ * Resolves the user's display name across email/password and OAuth (Google) metadata.
+ */
+function getUserDisplayName(user) {
+  if (!user) return 'Vault User';
+  return (
+    user.user_metadata?.full_name ||
+    user.user_metadata?.name ||
+    (user.email ? user.email.split('@')[0] : 'Vault User')
+  );
+}
+
+/**
+ * Resolves the user's avatar URL from OAuth metadata (e.g. Google picture), if present.
+ */
+function getUserAvatarUrl(user) {
+  if (!user) return null;
+  const raw = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
+  if (typeof raw === 'string' && /^https?:\/\//i.test(raw)) {
+    return raw;
+  }
+  return null;
 }
 
 /**
@@ -53,6 +116,7 @@ async function getCurrentUser() {
   try {
     const { data: { session }, error } = await client.auth.getSession();
     if (error || !session) return null;
+    cleanOAuthCallbackUrl();
     return session.user;
   } catch (err) {
     console.error('[VaultWealth] Error fetching current user session:', err);
@@ -69,7 +133,15 @@ async function requireAuth() {
     // If Supabase is configured and user is not logged in, redirect
     const client = getSupabaseClient();
     if (client) {
-      window.location.href = '/login';
+      const oauthErr = getOAuthErrorFromUrl();
+      if (oauthErr) {
+        const params = new URLSearchParams();
+        if (oauthErr.error) params.set('error', oauthErr.error);
+        if (oauthErr.description) params.set('error_description', oauthErr.description);
+        window.location.href = `/login?${params.toString()}`;
+      } else {
+        window.location.href = '/login';
+      }
     }
   }
   return user;

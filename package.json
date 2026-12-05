@@ -4,7 +4,9 @@
   "description": "VaultWealth - Personal Finance Dashboard",
   "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node ml/forecast.test.mjs",
+    "generate:sample": "node ml/generate-sample.mjs"
   },
   "dependencies": {
     "express": "^4.21.0"

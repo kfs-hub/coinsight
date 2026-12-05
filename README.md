@@ -5,7 +5,7 @@ A web-based personal finance management and analytics platform that helps users 
 ## 🚀 Academic Context
 * **Project Name:** VaultWealth
 * **Program:** B.Tech Computer Science & Engineering (5th Semester Mini Project)
-* **Architecture:** 3-Tier Architecture (Client Web UI + Supabase BaaS + Python ML Service)
+* **Architecture:** 3-Tier Architecture (Client Web UI + Supabase BaaS + Client-side Forecast Engine)
 
 ---
 
@@ -13,7 +13,7 @@ A web-based personal finance management and analytics platform that helps users 
 * **Frontend:** HTML5, CSS3 (Custom Design System with CSS Variables), Modern Vanilla JavaScript (ES6+)
 * **Visualization:** Chart.js
 * **Backend / Database:** Supabase (PostgreSQL, Row Level Security, Auth, REST APIs)
-* **Forecasting / ML:** Python (Time-Series & Linear Regression)
+* **Forecasting / ML:** Client-side JavaScript time-series engine (`frontend/js/forecast-engine.js`, no dependencies)
 * **Hosting:** Vercel (Static Frontend)
 
 ---
@@ -46,7 +46,8 @@ VaultWealth/
 │       ├── supabase.js           # Supabase client wrapper
 │       ├── dashboard.js          # Dashboard charts & metrics
 │       ├── transactions.js       # Transaction CRUD logic
-│       ├── analytics.js          # Analytics & insights engine
+│       ├── analytics.js          # Analytics & insights UI
+│       ├── forecast-engine.js    # Expense forecasting (OLS / Theil–Sen / Holt, backtested)
 │       ├── profile.js            # Profile & settings logic
 │       ├── statement-parser.js   # Bank statement parser (CSV/Excel/PDF)
 │       ├── statement-upload.js   # Statement upload UI flow
@@ -56,7 +57,9 @@ VaultWealth/
 ├── database/                     # Supabase schema & SQL migrations
 │   └── schema.sql
 │
-├── ml/                           # Python expense prediction module
+├── ml/                           # Forecast tests & sample-data generator (Node, no dependencies)
+│   ├── forecast.test.mjs         # node ml/forecast.test.mjs
+│   ├── generate-sample.mjs       # regenerates prediction_result.json from the real engine
 │   └── prediction_result.json
 │
 ├── vercel.json                   # Root Vercel deployment config (clean URLs + headers)
@@ -114,5 +117,5 @@ Copy `frontend/js/config.example.js` → `frontend/js/config.js` locally and fil
 11. ✅ **Phase 11:** Bank Statement Upload & Parser (CSV/Excel/PDF)
 12. ✅ **Phase 13:** Vercel Deployment & GitHub CI/CD
 13. ✅ **Phase 15:** Personal Recurring Subscription & Bill Tracker Engine
-14. ⏳ **Phase 12:** Python Machine Learning Expense Forecasting
+14. ✅ **Phase 12:** Machine Learning Expense Forecasting Engine (OLS / Theil–Sen / Holt)
 15. ⏳ **Phase 14:** End-to-End Testing & Security Audit

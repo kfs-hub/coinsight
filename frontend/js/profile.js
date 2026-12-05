@@ -159,13 +159,32 @@ async function loadUserProfile() {
   const user = await getCurrentUser();
   if (!user) return;
 
-  const fullName = user.user_metadata?.full_name || user.email.split('@')[0];
+  const fullName = typeof getUserDisplayName === 'function'
+    ? getUserDisplayName(user)
+    : (user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0]);
   const email = user.email;
   const initial = fullName.charAt(0).toUpperCase();
+  const avatarUrl = typeof getUserAvatarUrl === 'function' ? getUserAvatarUrl(user) : null;
 
-  // Avatar initial
+  // Avatar (Google photo with fallback to initial)
   const avatarEl = document.getElementById('profileAvatarInitial');
-  if (avatarEl) avatarEl.textContent = initial;
+  if (avatarEl) {
+    if (avatarUrl) {
+      const img = document.createElement('img');
+      img.src = avatarUrl;
+      img.alt = fullName;
+      img.referrerPolicy = 'no-referrer';
+      img.style.cssText = 'width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;';
+      img.onerror = () => {
+        avatarEl.textContent = initial;
+      };
+      avatarEl.innerHTML = '';
+      avatarEl.style.overflow = 'hidden';
+      avatarEl.appendChild(img);
+    } else {
+      avatarEl.textContent = initial;
+    }
+  }
 
   // Name Header & Input
   const nameHeaderEl = document.getElementById('profileDisplayName');

@@ -7,6 +7,7 @@ import {
   renderModernCategoryRankings,
   renderModernCashFlowGauge
 } from './modern-visuals.js';
+import { forecastFromTransactions, MIN_MONTHS } from './forecast-engine.js';
 
 let mlForecastChartInstance = null;
 let cachedAnalyticsTx = [];
@@ -85,6 +86,9 @@ function renderAnalyticsSkeletons() {
   if (mlMae) mlMae.innerHTML = '<span class="skeleton skeleton-text-sm" style="width: 125px;"></span>';
   if (mlMonths) mlMonths.innerHTML = '<span class="skeleton skeleton-metric" style="width: 85px;"></span>';
   if (mlSnippet) mlSnippet.innerHTML = '<span class="skeleton skeleton-text-sm" style="width: 100px;"></span>';
+
+  const mlCatForecast = document.getElementById('mlCategoryForecast');
+  if (mlCatForecast) mlCatForecast.innerHTML = '';
 
   if (insightsContainer && window.SkeletonTemplates) {
     insightsContainer.innerHTML = window.SkeletonTemplates.insightCards(2);
@@ -382,178 +386,122 @@ async function computeSubscriptionAnalytics(client, user, transactions) {
 
 /**
  * ═══════════════════════════════════════════════════════════════════════
- * Phase 11 — Machine Learning Expense Forecasting Engine
- * Pure client-side OLS (Ordinary Least Squares) Linear Regression.
- *   Model:  ŷ = β₀ + β₁·X
- *   X     = chronological month index (1, 2, 3, ...)
- *   ŷ     = predicted total monthly expense
+ * Phase 11 — Expense Forecasting
+ * All maths lives in ./forecast-engine.js (dependency-free, unit-tested in /ml).
+ * It fills empty months, ignores the unfinished current month, picks the best
+ * of OLS / Theil–Sen / Holt by walk-forward backtest, and returns a real
+ * 95% prediction interval.
  * ═══════════════════════════════════════════════════════════════════════
  */
+
+function safeEscape(str) {
+  if (typeof escapeHtml === 'function') return escapeHtml(str);
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 /**
  * Main entry point — called from loadAnalyticsData() with live Supabase transactions.
  */
 function runMLForecasting(transactions) {
-  const expenses = transactions.filter(t => t.type === 'expense');
+  const result = forecastFromTransactions(transactions || []);
 
-  // ── 1. Aggregate expenses into monthly totals ────────────────────────
-  const monthlyMap = {};  // { 'YYYY-MM': totalAmount }
-  expenses.forEach(t => {
-    const amt = parseFloat(t.amount) || 0;
-    const ym = (t.transaction_date || '').substring(0, 7); // 'YYYY-MM'
-    if (ym.length === 7) {
-      monthlyMap[ym] = (monthlyMap[ym] || 0) + amt;
-    }
-  });
-
-  // Sort chronologically
-  const sortedKeys = Object.keys(monthlyMap).sort();
-  const n = sortedKeys.length;
-
-  // ── 2. Guard: need at least 2 months for regression ──────────────────
-  if (n < 2) {
-    setForecastUIState('insufficient', n);
+  if (!result.ok) {
+    setForecastUIState('insufficient', result.monthsAvailable);
+    wireExportButton(transactions || []);
     return;
   }
 
-  // ── 3. Build X (1-indexed month) and Y (monthly spend) arrays ────────
-  const X = [];
-  const Y = [];
-  const monthLabels = [];
-
-  sortedKeys.forEach((key, idx) => {
-    X.push(idx + 1);
-    Y.push(monthlyMap[key]);
-    monthLabels.push(formatMonthLabel(key));
-  });
-
-  // ── 4. OLS Linear Regression: ŷ = β₀ + β₁·X ────────────────────────
-  const sumX  = X.reduce((a, b) => a + b, 0);
-  const sumY  = Y.reduce((a, b) => a + b, 0);
-  const meanX = sumX / n;
-  const meanY = sumY / n;
-
-  let ssXY = 0;  // Σ(xi - x̄)(yi - ȳ)
-  let ssXX = 0;  // Σ(xi - x̄)²
-  for (let i = 0; i < n; i++) {
-    ssXY += (X[i] - meanX) * (Y[i] - meanY);
-    ssXX += (X[i] - meanX) * (X[i] - meanX);
-  }
-
-  const beta1 = ssXX !== 0 ? ssXY / ssXX : 0;  // slope
-  const beta0 = meanY - beta1 * meanX;           // intercept
-
-  // ── 5. Predicted values & error metrics ──────────────────────────────
-  const predicted = X.map(x => beta0 + beta1 * x);
-
-  // R² (coefficient of determination)
-  let ssTot = 0;
-  let ssRes = 0;
-  for (let i = 0; i < n; i++) {
-    ssTot += (Y[i] - meanY) ** 2;
-    ssRes += (Y[i] - predicted[i]) ** 2;
-  }
-  const r2 = ssTot !== 0 ? 1 - ssRes / ssTot : 0;
-
-  // MAE (mean absolute error)
-  let absErrorSum = 0;
-  for (let i = 0; i < n; i++) {
-    absErrorSum += Math.abs(Y[i] - predicted[i]);
-  }
-  const mae = absErrorSum / n;
-
-  // ── 6. Forecast next month ───────────────────────────────────────────
-  const nextX = n + 1;
-  const forecastAmount = beta0 + beta1 * nextX;
-  const confidenceLower = forecastAmount - 1.96 * mae;
-  const confidenceUpper = forecastAmount + 1.96 * mae;
-
-  // Next month label
-  const lastKey = sortedKeys[sortedKeys.length - 1];
-  const [ly, lm] = lastKey.split('-').map(Number);
-  const nextDate = new Date(ly, lm); // lm is already 0-indexed +1, so this gives next month
-  const nextMonthLabel = formatMonthLabel(
-    `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`
+  updateForecastDOM(result);
+  renderForecastChart(
+    result.monthLabels,
+    result.actuals,
+    result.fitted,
+    result.nextMonthLabel,
+    result.forecast,
+    result.lower,
+    result.upper
   );
-
-  // Determine trend direction
-  let trendDirection = 'Stable';
-  if (beta1 > 50)  trendDirection = 'Increasing';
-  if (beta1 < -50) trendDirection = 'Decreasing';
-
-  // ── 7. Update all DOM elements ───────────────────────────────────────
-  updateForecastDOM({
-    forecastAmount,
-    confidenceLower,
-    confidenceUpper,
-    beta0,
-    beta1,
-    r2,
-    mae,
-    n,
-    trendDirection,
-    nextMonthLabel
-  });
-
-  // ── 8. Render the forecast chart ─────────────────────────────────────
-  renderForecastChart(monthLabels, Y, predicted, nextMonthLabel, forecastAmount);
-
-  // ── 9. Wire up the Export CSV button with live Supabase data ─────────
-  wireExportButton(transactions);
+  renderCategoryForecast(result);
+  wireExportButton(transactions || []);
 }
 
 /**
- * Updates all Phase 11 DOM elements with computed values.
+ * Per-category next-month forecast list (created on demand under the chart).
  */
-function updateForecastDOM({ forecastAmount, confidenceLower, confidenceUpper, beta0, beta1, r2, mae, n, trendDirection, nextMonthLabel }) {
-  // Top stat card: AI Forecast (Next Mo)
-  const topForecastVal = document.getElementById('analyticForecastValue');
-  const topForecastFooter = document.getElementById('analyticForecastFooter');
-  if (topForecastVal) topForecastVal.textContent = formatCurrency(forecastAmount);
-  if (topForecastFooter) topForecastFooter.innerHTML = `<span>OLS Prediction for ${escapeHtml(nextMonthLabel)}</span>`;
+function renderCategoryForecast(result) {
+  const canvas = document.getElementById('mlForecastChart');
+  if (!canvas || !canvas.parentElement) return;
 
-  // Source badge
-  const sourceBadge = document.getElementById('forecastSourceBadge');
-  if (sourceBadge) sourceBadge.textContent = `Model: JS OLS (${n} months)`;
-
-  // Next Month Forecast
-  const predictedEl = document.getElementById('mlPredictedAmount');
-  if (predictedEl) predictedEl.textContent = formatCurrency(forecastAmount);
-
-  // Confidence interval
-  const ciEl = document.getElementById('mlConfidenceRange');
-  if (ciEl) ciEl.innerHTML = `<span>95% CI: ${formatCurrency(Math.max(0, confidenceLower))} – ${formatCurrency(confidenceUpper)}</span>`;
-
-  // Trend slope
-  const slopeEl = document.getElementById('mlTrendSlope');
-  if (slopeEl) {
-    const sign = beta1 >= 0 ? '+' : '';
-    slopeEl.textContent = `${sign}${formatCurrency(beta1)}`;
-    slopeEl.style.color = beta1 >= 0 ? '#f97316' : '#10b981';
+  let box = document.getElementById('mlCategoryForecast');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'mlCategoryForecast';
+    box.style.cssText = 'margin-top: 1rem; font-size: 0.8rem; color: var(--text-secondary);';
+    canvas.parentElement.insertAdjacentElement('afterend', box);
   }
-
-  // Trend direction
-  const dirEl = document.getElementById('mlTrendDirection');
-  if (dirEl) dirEl.innerHTML = `<span>Spending Velocity: ${trendDirection}</span>`;
-
-  // R² score
-  const r2El = document.getElementById('mlR2Score');
-  if (r2El) {
-    r2El.textContent = r2.toFixed(4);
-    r2El.style.color = r2 >= 0.7 ? '#10b981' : r2 >= 0.4 ? '#eab308' : '#f43f5e';
+  if (!result.byCategory || !result.byCategory.length) {
+    box.innerHTML = '';
+    return;
   }
+  const rows = result.byCategory.slice(0, 6).map(c => `
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
+      <span>${safeEscape(c.category)} <span style="opacity: 0.55; font-size: 0.72rem;">(${safeEscape(c.trend)})</span></span>
+      <strong style="color: var(--text-primary); font-family: var(--font-mono);">${formatCurrency(c.forecast)}</strong>
+    </div>`).join('');
+  box.innerHTML = `
+    <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.4rem; display: flex; justify-content: space-between; align-items: center;">
+      <span>Forecast by category · ${safeEscape(result.nextMonthLabel)}</span>
+      ${result.categorySum ? `<span style="opacity: 0.6; font-size: 0.75rem;">Category total: ${formatCurrency(result.categorySum)}</span>` : ''}
+    </div>
+    ${rows}
+  `;
+}
 
-  // MAE
-  const maeEl = document.getElementById('mlMaeScore');
-  if (maeEl) maeEl.innerHTML = `<span>Mean Abs Error: ${formatCurrency(mae)}</span>`;
+/**
+ * Updates all Phase 11 DOM elements with the engine result.
+ */
+function updateForecastDOM(r) {
+  const set = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
+  const bt = r.backtest;
 
-  // Month count
-  const monthsEl = document.getElementById('mlMonthsCount');
-  if (monthsEl) monthsEl.textContent = `${n} Months`;
-
-  // Equation snippet
-  const eqEl = document.getElementById('mlEquationSnippet');
-  if (eqEl) eqEl.textContent = `ŷ = ${beta0.toFixed(1)} + ${beta1.toFixed(1)}·X`;
+  set('analyticForecastValue', el => { el.textContent = formatCurrency(r.forecast); });
+  set('analyticForecastFooter', el => {
+    el.innerHTML = `<span>${safeEscape(r.modelLabel)} · ${safeEscape(r.nextMonthLabel)}</span>`;
+  });
+  set('forecastSourceBadge', el => {
+    const totalInfo = r.monthsAvailable && r.monthsAvailable > r.months ? ` (of ${r.monthsAvailable} in statement)` : '';
+    el.textContent = `${r.modelLabel} · 3-month window${totalInfo} · ${r.confidence} confidence`;
+  });
+  set('mlPredictedAmount', el => { el.textContent = formatCurrency(r.forecast); });
+  set('mlConfidenceRange', el => {
+    el.innerHTML = `<span>95% prediction range: ${formatCurrency(r.lower)} – ${formatCurrency(r.upper)}</span>`;
+  });
+  set('mlTrendSlope', el => {
+    const sign = r.slope >= 0 ? '+' : '−';
+    el.textContent = `${sign}${formatCurrency(Math.abs(r.slope))}`;
+    el.style.color = r.slope >= 0 ? '#f97316' : '#10b981';
+  });
+  set('mlTrendDirection', el => { el.innerHTML = `<span>Spending Velocity: ${r.trendDirection}</span>`; });
+  set('mlR2Score', el => {
+    el.textContent = r.r2InSample.toFixed(3);
+    el.style.color = r.r2InSample >= 0.7 ? '#10b981' : r.r2InSample >= 0.4 ? '#eab308' : '#f43f5e';
+    el.title = 'In-sample R² over trailing 3 months';
+  });
+  set('mlMaeScore', el => {
+    el.innerHTML = bt && bt.mae != null
+      ? `<span>Backtest error: ${formatCurrency(bt.mae)} (${bt.mape != null ? bt.mape.toFixed(1) + '%' : 'n/a'}) over ${bt.folds} test folds</span>`
+      : `<span>Fit error: ${formatCurrency(r.maeInSample)} (trailing 3 months)</span>`;
+  });
+  set('mlMonthsCount', el => { el.textContent = `${r.months} Months`; });
+  set('mlEquationSnippet', el => {
+    const note = r.monthsAvailable && r.monthsAvailable > r.months ? `Last 3 of ${r.monthsAvailable} mos` : 'Trailing 3 mos';
+    el.textContent = `${r.equation} · ${note}`;
+  });
 }
 
 /**
@@ -567,19 +515,22 @@ function setForecastUIState(reason, n) {
   });
 
   const badge = document.getElementById('forecastSourceBadge');
-  if (badge) badge.textContent = n === 0 ? 'No expense data' : `Need ≥ 2 months (have ${n})`;
+  if (badge) badge.textContent = n === 0 ? 'No expense data' : `Need ≥ ${MIN_MONTHS} complete months (have ${n})`;
 
   const footerIds = ['analyticForecastFooter', 'mlConfidenceRange', 'mlTrendDirection', 'mlMaeScore'];
   footerIds.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.innerHTML = '<span>Insufficient data for regression</span>';
+    if (el) el.innerHTML = '<span>Insufficient data for forecast</span>';
   });
 
   const monthsEl = document.getElementById('mlMonthsCount');
   if (monthsEl) monthsEl.textContent = `${n} Month${n !== 1 ? 's' : ''}`;
 
   const eqEl = document.getElementById('mlEquationSnippet');
-  if (eqEl) eqEl.textContent = 'ŷ = β₀ + β₁·X (awaiting data)';
+  if (eqEl) eqEl.textContent = 'Awaiting data';
+
+  const catBox = document.getElementById('mlCategoryForecast');
+  if (catBox) catBox.innerHTML = '';
 
   const canvas = document.getElementById('mlForecastChart');
   if (canvas) {
@@ -599,7 +550,7 @@ function setForecastUIState(reason, n) {
           ${typeof getSvgIcon === 'function' ? getSvgIcon('lightbulb', '', { width: 36, height: 36 }) : ''}
         </div>
         <p style="font-size: 0.875rem; font-weight: 500; color: var(--text-primary);">Awaiting Historical Transaction Series</p>
-        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">The Ordinary Least Squares model requires at least 2 distinct months of expense logs.</p>
+        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">The forecast needs at least ${MIN_MONTHS} complete months of expense logs (the current unfinished month is not counted).</p>
       `;
       container.appendChild(emptyNotice);
     } else if (emptyNotice) {
@@ -609,9 +560,9 @@ function setForecastUIState(reason, n) {
 }
 
 /**
- * Renders the Historical vs Forecast line chart on the mlForecastChart canvas.
+ * Renders the Historical vs Forecast line chart on the mlForecastChart canvas with prediction band.
  */
-function renderForecastChart(monthLabels, actuals, predicted, nextMonthLabel, forecastAmount) {
+function renderForecastChart(monthLabels, actuals, predicted, nextMonthLabel, forecastAmount, lower, upper) {
   const canvas = document.getElementById('mlForecastChart');
   if (!canvas) return;
 
@@ -629,6 +580,17 @@ function renderForecastChart(monthLabels, actuals, predicted, nextMonthLabel, fo
 
   // Regression line extended to include forecast
   const regressionData = [...predicted, forecastAmount];
+
+  // Prediction band: starts at the last real month, widens at the forecast month
+  const bandUpper = allLabels.map(() => null);
+  const bandLower = allLabels.map(() => null);
+  if (Number.isFinite(lower) && Number.isFinite(upper)) {
+    const last = allLabels.length - 1;
+    bandUpper[last - 1] = actuals[actuals.length - 1];
+    bandLower[last - 1] = actuals[actuals.length - 1];
+    bandUpper[last] = upper;
+    bandLower[last] = lower;
+  }
 
   const ctx = canvas.getContext('2d');
   const chartHeight = canvas.parentElement.clientHeight || 280;
@@ -683,6 +645,24 @@ function renderForecastChart(monthLabels, actuals, predicted, nextMonthLabel, fo
           borderDash: [4, 4],
           fill: false,
           tension: 0.2
+        },
+        {
+          label: '95% upper',
+          data: bandUpper,
+          borderColor: 'transparent',
+          backgroundColor: 'rgba(168, 85, 247, 0.14)',
+          pointRadius: 0,
+          fill: '+1',
+          tension: 0
+        },
+        {
+          label: '95% lower',
+          data: bandLower,
+          borderColor: 'transparent',
+          backgroundColor: 'transparent',
+          pointRadius: 0,
+          fill: false,
+          tension: 0
         }
       ]
     },
@@ -709,6 +689,7 @@ function renderForecastChart(monthLabels, actuals, predicted, nextMonthLabel, fo
           boxHeight: 6,
           usePointStyle: true,
           boxPadding: 4,
+          filter: (item) => !String(item.dataset.label).startsWith('95%'),
           callbacks: {
             label: (ctx) => {
               if (ctx.raw === null) return null;
@@ -744,15 +725,6 @@ function renderForecastChart(monthLabels, actuals, predicted, nextMonthLabel, fo
 }
 
 /**
- * Converts 'YYYY-MM' to a human-readable label like 'Oct 2025'.
- */
-function formatMonthLabel(ym) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const [year, month] = ym.split('-');
-  return `${months[parseInt(month, 10) - 1]} ${year}`;
-}
-
-/**
  * Wires the "Export ML CSV" button to export live Supabase transaction data.
  */
 function wireExportButton(transactions) {
@@ -764,7 +736,7 @@ function wireExportButton(transactions) {
   btn.parentNode.replaceChild(newBtn, btn);
 
   newBtn.addEventListener('click', () => {
-    const expenses = transactions.filter(t => t.type === 'expense');
+    const expenses = (transactions || []).filter(t => t.type === 'expense');
     if (!expenses.length) {
       alert('No expense transactions to export.');
       return;
@@ -786,10 +758,7 @@ function wireExportButton(transactions) {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
-    alert(
-      `Exported ${expenses.length} expense transactions as CSV.\n\n` +
-      'To run the Python ML pipeline:\n' +
-      'python ml/prediction.py --data vaultwealth_ml_transactions.csv'
-    );
+    alert(`Exported ${expenses.length} expense transactions as CSV.`);
   });
 }
+

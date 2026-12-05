@@ -229,6 +229,53 @@ html, body {
 .btn-submit:active:not(:disabled) { transform: none; }
 .btn-submit:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
+/* ── OAuth / Social Sign-In ───────────────────────────────── */
+.btn-oauth {
+  margin-top: 1.5rem;
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.btn-oauth:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.26);
+  transform: translateY(-1px);
+}
+.btn-oauth:active:not(:disabled) { transform: none; }
+.btn-oauth:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.btn-oauth:disabled { opacity: 0.65; cursor: not-allowed; }
+.btn-oauth svg { flex-shrink: 0; }
+
+.auth-divider {
+  margin: 1.35rem 0 0;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-size: 0.75rem;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.auth-divider + .auth-form { margin-top: 1.25rem; }
+
 .auth-switch {
   margin-top: 1.75rem;
   text-align: center;

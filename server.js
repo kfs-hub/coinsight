@@ -27,6 +27,8 @@ const rewrites = {
   '/profile': '/profile.html',
   '/login': '/login.html',
   '/register': '/register.html',
+  '/forgot-password': '/forgot-password.html',
+  '/reset-password': '/reset-password.html',
 };
 
 Object.entries(rewrites).forEach(([source, destination]) => {

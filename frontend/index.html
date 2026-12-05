@@ -273,6 +273,18 @@
     </footer>
   </div>
 
+  <script>
+    // Forward OAuth callback tokens/errors if Supabase redirects to Site URL root (/)
+    (function () {
+      var hash = window.location.hash || '';
+      var search = window.location.search || '';
+      if (/access_token=|refresh_token=/.test(hash) || /[?&]code=/.test(search)) {
+        window.location.replace('/dashboard' + search + hash);
+      } else if (/[?#&]error=/.test(search + hash)) {
+        window.location.replace('/login' + search + hash);
+      }
+    })();
+  </script>
   <script type="module">
     import { mountVaultBackground } from './js/ghost-fibers.js';
     mountVaultBackground(document.getElementById('bg'));

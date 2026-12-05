@@ -57,17 +57,29 @@ CREATE INDEX IF NOT EXISTS idx_transactions_category ON public.transactions(cate
 -- Automatically inserts a row into public.profiles whenever a user registers in auth.users
 -- =============================================================================
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
 BEGIN
     INSERT INTO public.profiles (id, full_name, email)
     VALUES (
         NEW.id,
-        COALESCE(NEW.raw_user_meta_data->>'full_name', 'Vault User'),
-        NEW.email
-    );
+        COALESCE(
+            NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''),
+            NULLIF(TRIM(NEW.raw_user_meta_data->>'name'), ''),
+            NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+            'Vault User'
+        ),
+        COALESCE(NEW.email, '')
+    )
+    ON CONFLICT (id) DO NOTHING;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 
 -- Trigger definition on auth.users table
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;

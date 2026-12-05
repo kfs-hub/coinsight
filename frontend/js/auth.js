@@ -12,6 +12,8 @@
 // Initialize event listeners when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   initAuthForms();
+  initOAuthButtons();
+  handleAuthPageState();
   initLogoutButtons();
   syncUserProfileHeader();
 });
@@ -113,6 +115,9 @@ function initAuthForms() {
           email: email,
           password: password,
           options: {
+            // Confirmation link returns to whichever site the user signed up on
+            // (localhost in dev, the Vercel domain in production).
+            emailRedirectTo: `${window.location.origin}/dashboard`,
             data: {
               full_name: fullName
             }
@@ -142,6 +147,117 @@ function initAuthForms() {
       }
     });
   }
+}
+
+/**
+ * 1b. Initializes OAuth sign-in buttons (Google)
+ */
+function initOAuthButtons() {
+  const oauthButtons = document.querySelectorAll('[data-oauth-provider]');
+  if (!oauthButtons.length) return;
+
+  oauthButtons.forEach((btn) => {
+    const labelEl = btn.querySelector('.btn-oauth-label');
+    const defaultLabel = labelEl ? labelEl.textContent : 'Continue with Google';
+    btn.dataset.defaultLabel = defaultLabel;
+
+    btn.addEventListener('click', async () => {
+      const provider = btn.getAttribute('data-oauth-provider');
+      const alertId = btn.getAttribute('data-alert-target') || 'authAlert';
+      const alertBox = document.getElementById(alertId);
+
+      const client = getSupabaseClient();
+      if (!client) {
+        showAuthAlert(alertBox, 'Supabase is not configured properly. Check config.js.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      if (labelEl) labelEl.textContent = 'Redirecting to Google...';
+
+      try {
+        const { error } = await client.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: `${window.location.origin}/dashboard`,
+            queryParams: {
+              prompt: 'select_account'
+            }
+          }
+        });
+
+        if (error) {
+          showAuthAlert(alertBox, formatOAuthError(error.message), 'error');
+          btn.disabled = false;
+          if (labelEl) labelEl.textContent = defaultLabel;
+        }
+      } catch (err) {
+        showAuthAlert(alertBox, 'Could not start Google sign-in. Please try again.', 'error');
+        btn.disabled = false;
+        if (labelEl) labelEl.textContent = defaultLabel;
+      }
+    });
+  });
+
+  // Reset OAuth buttons if user navigates back via browser bfcache
+  window.addEventListener('pageshow', () => {
+    oauthButtons.forEach((btn) => {
+      btn.disabled = false;
+      const labelEl = btn.querySelector('.btn-oauth-label');
+      if (labelEl && btn.dataset.defaultLabel) {
+        labelEl.textContent = btn.dataset.defaultLabel;
+      }
+    });
+  });
+}
+
+/**
+ * 1c. Handles OAuth callback errors and already-authenticated redirects on login/register pages
+ */
+async function handleAuthPageState() {
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  if (!loginForm && !registerForm) return;
+
+  const alertBox = document.getElementById(loginForm ? 'authAlert' : 'registerAlert');
+
+  // Show any OAuth error passed back in query string or hash
+  if (typeof getOAuthErrorFromUrl === 'function') {
+    const oauthErr = getOAuthErrorFromUrl();
+    if (oauthErr) {
+      const msg = oauthErr.error === 'access_denied'
+        ? 'Google sign-in was cancelled. Please try again.'
+        : formatOAuthError(oauthErr.description || oauthErr.error || 'Google sign-in failed.');
+      showAuthAlert(alertBox, msg, 'error');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+  }
+
+  // If user is already signed in (or returned from OAuth to /login), go straight to dashboard
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  try {
+    const { data: { session } } = await client.auth.getSession();
+    if (session) {
+      if (typeof cleanOAuthCallbackUrl === 'function') cleanOAuthCallbackUrl();
+      window.location.href = '/dashboard';
+    }
+  } catch (err) {
+    console.warn('[VaultWealth] Could not check existing session on auth page:', err);
+  }
+}
+
+/**
+ * Helper: Maps raw Supabase OAuth errors to user-friendly copy
+ */
+function formatOAuthError(message) {
+  if (!message) return 'Sign-in with Google failed. Please try again.';
+  if (/provider is not enabled|unsupported provider/i.test(message)) {
+    return 'Google sign-in is not enabled in Supabase yet. Enable the Google provider in your Supabase Auth settings.';
+  }
+  return message;
 }
 
 /**
@@ -181,7 +297,9 @@ async function syncUserProfileHeader() {
   const userEmailEls = document.querySelectorAll('.user-email, #profileEmailHeader');
   const userAvatarEls = document.querySelectorAll('.user-avatar');
 
-  const fullName = user.user_metadata?.full_name || user.email.split('@')[0];
+  const fullName = typeof getUserDisplayName === 'function'
+    ? getUserDisplayName(user)
+    : (user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0]);
   const email = user.email;
   const initial = fullName.charAt(0).toUpperCase();
 
