@@ -1,5 +1,5 @@
 /**
- * VaultWealth Assistant — POST /api/chat
+ * Coinsight Assistant — POST /api/chat
  *
  * Works as a Vercel Node serverless function and as an Express handler (server.js).
  *

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Supabase Client Configuration Template
+ * Coinsight — Supabase Client Configuration Template
  * Phase 4: Supabase Integration Configuration
  * 
  * Instructions:

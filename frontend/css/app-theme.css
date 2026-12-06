@@ -1,5 +1,5 @@
 /* ==========================================================================
-   VaultWealth — Modern Glassmorphic App Theme
+   Coinsight — Modern Glassmorphic App Theme
    Elevated fintech design system matching index.html & login.html:
    - Deep obsidian surfaces (#09080e) with ambient subtle radial glows
    - Hairline borders with translucent inner highlights
@@ -230,8 +230,8 @@ body::after {
 }
 
 .brand-icon-mark svg {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -287,8 +287,8 @@ body::after {
 
 .nav.scrolled .brand-icon-mark svg,
 .navbar-top.scrolled .brand-icon-mark svg {
-  width: 15px;
-  height: 15px;
+  width: 19px;
+  height: 19px;
 }
 
 /* Center Nav Links Pill Dock (36px unified height) */
@@ -779,6 +779,31 @@ body::after {
 .btn-icon:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-primary);
+}
+
+.app-foot {
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 2rem 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.app-foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.app-foot-brand svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.85;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -1541,6 +1566,9 @@ body::after {
   .main-wrapper {
     padding: 1.5rem 1.25rem calc(96px + env(safe-area-inset-bottom, 12px)) 1.25rem;
   }
+  .app-foot {
+    padding: 0 1.25rem calc(88px + env(safe-area-inset-bottom, 12px));
+  }
 }
 
 /* Single unified desktop <-> mobile nav handoff breakpoint (zero dead-zone gap) */
@@ -1565,6 +1593,9 @@ body::after {
     padding: 1.25rem 1rem calc(105px + env(safe-area-inset-bottom, 16px)) 1rem;
     overflow-x: hidden;
     width: 100%;
+  }
+  .app-foot {
+    padding: 0 1rem calc(98px + env(safe-area-inset-bottom, 16px));
   }
   .page-header {
     margin-bottom: 1.25rem;

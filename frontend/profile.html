@@ -3,8 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Profile & Settings — VaultWealth</title>
-  <meta name="description" content="Manage your VaultWealth profile settings, export transaction data to CSV, and manage account preferences.">
+  <title>Profile & Settings — Coinsight</title>
+  <meta name="description" content="Manage your Coinsight profile settings, export transaction data to CSV, and manage account preferences.">
+  <meta name="theme-color" content="#09080e">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:title" content="Profile & Settings — Coinsight">
+  <meta property="og:description" content="Manage your Coinsight profile settings, export transaction data to CSV, and manage account preferences.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/assets/brand/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Profile & Settings — Coinsight">
+  <meta name="twitter:description" content="Manage your Coinsight profile settings, export transaction data to CSV, and manage account preferences.">
+  <meta name="twitter:image" content="/assets/brand/og-image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="modulepreload" href="js/pattern-waves.js">
@@ -26,13 +39,13 @@
     <header class="nav navbar-top">
       <a href="/" class="brand" id="navBrand">
         <span class="brand-icon-mark" aria-hidden="true">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-            <path d="M2 17l10 5 10-5"></path>
-            <path d="M2 12l10 5 10-5"></path>
+          <svg width="18" height="18" viewBox="0 0 512 512" fill="none">
+            <path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="50" stroke-linecap="round"/>
+            <path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="394" cy="122" r="34" fill="#10b981"/>
           </svg>
         </span>
-        <span class="brand-text">VaultWealth</span>
+        <span class="brand-text">Coinsight</span>
       </a>
       <nav>
         <ul class="nav-links">
@@ -71,7 +84,7 @@
       <div class="page-header">
         <div class="header-title-section">
           <h1>Account <em>Settings.</em></h1>
-          <p class="header-subtitle">Manage your credentials, system preferences, and export vault data.</p>
+          <p class="header-subtitle">Manage your credentials, system preferences, and export coin data.</p>
         </div>
       </div>
 
@@ -100,7 +113,7 @@
               <h3 id="profileDisplayName" style="font-size: 1.2rem; font-weight: 600; letter-spacing: -0.015em; color: #fff; margin-bottom: 0.2rem;">
                 <span class="skeleton skeleton-title" style="width: 140px; height: 18px; margin: 0; display: inline-block;"></span>
               </h3>
-              <p style="color: var(--text-secondary); font-size: 0.8125rem;">Authenticated Vault Member</p>
+              <p style="color: var(--text-secondary); font-size: 0.8125rem;">Authenticated Coin Member</p>
               <p id="profileJoinDate" style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.25rem;">
                 <span class="skeleton skeleton-text-sm" style="width: 120px; display: inline-block;"></span>
               </p>
@@ -153,7 +166,7 @@
             <div>
               <label class="form-label" style="margin-bottom: 0.2rem;">In-App Renewal Reminders</label>
               <p style="color: var(--text-secondary); font-size: 0.8125rem;">
-                Display in-app toast alerts 3 days prior to scheduled recurring renewals when browsing VaultWealth.
+                Display in-app toast alerts 3 days prior to scheduled recurring renewals when browsing Coinsight.
               </p>
             </div>
             <input type="checkbox" id="prefSubReminders" checked style="width: 20px; height: 20px; accent-color: var(--brand-primary); cursor: pointer;">
@@ -173,7 +186,7 @@
                   Send native push notifications directly to this desktop or mobile device 3 days before any subscription renews.
                 </p>
                 <div id="notifBlockedHelp" style="display: none; margin-top: 0.6rem; font-size: 0.75rem; color: #fb7185; background: rgba(244,63,94,0.08); padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(244,63,94,0.25);">
-                  Notifications are blocked in your browser. Click the lock or tune icon next to the URL in your browser address bar to allow notifications for VaultWealth.
+                  Notifications are blocked in your browser. Click the lock or tune icon next to the URL in your browser address bar to allow notifications for Coinsight.
                 </div>
               </div>
               <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.25rem;">
@@ -194,16 +207,16 @@
             <div>
               <label class="form-label" style="margin-bottom: 0.2rem;">Guided Tour &amp; Demo Preview</label>
               <p style="color: var(--text-secondary); font-size: 0.8125rem;">
-                Replay the 30-second interactive walkthrough or explore VaultWealth with safe sample data.
+                Replay the 30-second interactive walkthrough or explore Coinsight with safe sample data.
               </p>
             </div>
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
               <button type="button" id="btnReplayTour" class="btn btn-secondary btn-sm"
-                onclick="window.VaultOnboarding?.resetAllToursAndReplay()">
+                onclick="window.CoinOnboarding?.resetAllToursAndReplay()">
                 Replay All Page Tours
               </button>
               <button type="button" id="btnLaunchDemoMode" class="btn btn-secondary btn-sm"
-                onclick="window.VaultOnboarding?.enterDemoMode()">
+                onclick="window.CoinOnboarding?.enterDemoMode()">
                 Try Demo Mode
               </button>
             </div>
@@ -213,7 +226,7 @@
           <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle);">
             <label class="form-label">Data Portability</label>
             <p style="color: var(--text-secondary); font-size: 0.8125rem; margin-bottom: 0.85rem;">
-              Download a complete CSV backup of all transactions recorded in your Vault.
+              Download a complete CSV backup of all transactions recorded in your Coin.
             </p>
             <button type="button" id="exportCsvBtn" class="btn btn-secondary">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -245,6 +258,17 @@
 
       </main>
     </div>
+
+    <footer class="app-foot">
+      <span class="app-foot-brand">
+        <svg width="14" height="14" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+          <path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="52" stroke-linecap="round"/>
+          <path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="currentColor" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="394" cy="122" r="34" fill="currentColor"/>
+        </svg>
+        &copy; 2026 Coinsight
+      </span>
+    </footer>
 
     <!-- Mobile Bottom Navigation Bar -->
     <!-- Floating Glassmorphic Mobile Navigation Bar (Matching Reference Spec) -->
@@ -302,7 +326,7 @@
   <script src="js/glass-surface.js"></script>
   <script src="js/notifications.js"></script>
   <script src="js/profile.js"></script>
-  <script src="js/vault-bot.js?v=3"></script>
+  <script src="js/coin-bot.js?v=3"></script>
   <script src="js/chatbot.js?v=3"></script>
   <script type="module">
     import { mountPatternWavesBackground } from './js/pattern-waves.js';

@@ -1,5 +1,5 @@
 /**
- * VaultWealth Assistant — Server-Sent Events (SSE) parser and writer helpers.
+ * Coinsight Assistant — Server-Sent Events (SSE) parser and writer helpers.
  */
 
 /**

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Profile & Settings Controller
+ * Coinsight — Profile & Settings Controller
  * Handles real user profile synchronization, profile updates, real CSV export, and data purge.
  */
 
@@ -12,10 +12,10 @@ function onReady(fn) {
 }
 
 onReady(async () => {
-  window.VaultLoader?.start();
+  window.CoinLoader?.start();
   const user = await requireAuth();
   if (!user) {
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
@@ -26,7 +26,7 @@ onReady(async () => {
     initExportCSV();
     initClearData();
   } finally {
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
   }
 });
 
@@ -48,7 +48,7 @@ function initPreferences() {
             .update({ subscription_reminders_enabled: e.target.checked, updated_at: new Date().toISOString() })
             .eq('id', user.id);
         } catch (err) {
-          console.warn('[VaultWealth] Could not save reminder pref to DB:', err);
+          console.warn('[Coinsight] Could not save reminder pref to DB:', err);
         }
       }
     });
@@ -61,7 +61,7 @@ function initPreferences() {
   const testNotifBtn = document.getElementById('btnTestNotification');
 
   function updateDeviceNotifUI() {
-    if (!window.VaultNotifications || !window.VaultNotifications.isSupported()) {
+    if (!window.CoinNotifications || !window.CoinNotifications.isSupported()) {
       if (notifStatusBadge) {
         notifStatusBadge.textContent = 'Not Supported';
         notifStatusBadge.style.background = 'rgba(255,255,255,0.08)';
@@ -72,8 +72,8 @@ function initPreferences() {
       return;
     }
 
-    const perm = window.VaultNotifications.getPermission();
-    const isEnabled = window.VaultNotifications.isEnabled();
+    const perm = window.CoinNotifications.getPermission();
+    const isEnabled = window.CoinNotifications.isEnabled();
 
     if (perm === 'granted') {
       if (notifStatusBadge) {
@@ -120,19 +120,19 @@ function initPreferences() {
   if (deviceNotifCheckbox) {
     deviceNotifCheckbox.addEventListener('change', async (e) => {
       if (e.target.checked) {
-        const perm = window.VaultNotifications.getPermission();
+        const perm = window.CoinNotifications.getPermission();
         if (perm === 'default') {
-          const res = await window.VaultNotifications.requestPermission();
+          const res = await window.CoinNotifications.requestPermission();
           if (res !== 'granted') {
             e.target.checked = false;
           }
         } else if (perm === 'granted') {
           localStorage.setItem('vaultwealth_device_notifications', 'true');
-          window.VaultNotifications.saveProfilePref(true);
+          window.CoinNotifications.saveProfilePref(true);
         }
       } else {
         localStorage.setItem('vaultwealth_device_notifications', 'false');
-        window.VaultNotifications.saveProfilePref(false);
+        window.CoinNotifications.saveProfilePref(false);
       }
       updateDeviceNotifUI();
     });
@@ -140,14 +140,14 @@ function initPreferences() {
 
   if (testNotifBtn) {
     testNotifBtn.addEventListener('click', async () => {
-      if (window.VaultNotifications) {
-        await window.VaultNotifications.sendTestNotification();
+      if (window.CoinNotifications) {
+        await window.CoinNotifications.sendTestNotification();
         updateDeviceNotifUI();
       }
     });
   }
 
-  window.addEventListener('vaultwealth:notif-permission-changed', () => {
+  window.addEventListener('coinsight:notif-permission-changed', () => {
     updateDeviceNotifUI();
   });
 }
@@ -255,7 +255,7 @@ function initProfileForm() {
       syncUserProfileHeader();
 
     } catch (err) {
-      console.error('[VaultWealth] Error updating profile:', err);
+      console.error('[Coinsight] Error updating profile:', err);
       alert('Failed to update profile: ' + (err.message || err));
     } finally {
       saveBtn.disabled = false;
@@ -326,13 +326,13 @@ function initExportCSV() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.setAttribute('href', url);
-      link.setAttribute('download', `VaultWealth_Transactions_${new Date().toISOString().split('T')[0]}.csv`);
+      link.setAttribute('download', `Coinsight_Transactions_${new Date().toISOString().split('T')[0]}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 
     } catch (err) {
-      console.error('[VaultWealth] Error exporting CSV:', err);
+      console.error('[Coinsight] Error exporting CSV:', err);
       alert('Failed to export transactions: ' + (err.message || err));
     } finally {
       exportBtn.disabled = false;
@@ -372,12 +372,12 @@ function initClearData() {
 
       if (error) throw error;
 
-      window.VaultCache?.clearAll();
+      window.CoinCache?.clearAll();
       alert('All transactions have been permanently cleared.');
       window.location.href = '/dashboard';
 
     } catch (err) {
-      console.error('[VaultWealth] Error deleting transactions:', err);
+      console.error('[Coinsight] Error deleting transactions:', err);
       alert('Failed to clear transactions: ' + (err.message || err));
     }
   });

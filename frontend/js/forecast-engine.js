@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Expense Forecast Engine
+ * Coinsight — Expense Forecast Engine
  * ---------------------------------------------------------------------------
  * Pure, dependency-free ES module (works in the browser and in Node >= 18).
  * It lives in frontend/js/ so Vercel actually deploys it (outputDirectory is

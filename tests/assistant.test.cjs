@@ -129,13 +129,13 @@ describe('createSseParser', () => {
   });
 });
 
-describe('VaultBot procedural eye-tracking engine', () => {
-  require('../frontend/js/vault-bot.js');
-  const VaultBot = globalThis.VaultBot;
+describe('CoinBot procedural eye-tracking engine', () => {
+  require('../frontend/js/coin-bot.js');
+  const CoinBot = globalThis.CoinBot;
 
   it('samples valid SVG geometry across every animation state', () => {
-    const engine = new VaultBot.BotEngine(VaultBot.RAYON, 'idle');
-    for (const def of VaultBot.STATES) {
+    const engine = new CoinBot.BotEngine(CoinBot.RAYON, 'idle');
+    for (const def of CoinBot.STATES) {
       engine.setState(def.id, 1);
       const frame = engine.sample(1.6);
       assert.ok(frame.bodyPath.startsWith('M') && frame.bodyPath.endsWith('Z'), `bodyPath valid for ${def.id}`);
@@ -153,9 +153,9 @@ describe('VaultBot procedural eye-tracking engine', () => {
   });
 
   it('tracks pointer gaze smoothly and ignores NaN targets', () => {
-    const engine = new VaultBot.BotEngine(VaultBot.RAYON, 'idle');
-    const lookRight = VaultBot.lookTarget({ nx: 1, ny: -0.5 });
-    const lookLeft = VaultBot.lookTarget({ nx: -1, ny: 0.5 });
+    const engine = new CoinBot.BotEngine(CoinBot.RAYON, 'idle');
+    const lookRight = CoinBot.lookTarget({ nx: 1, ny: -0.5 });
+    const lookLeft = CoinBot.lookTarget({ nx: -1, ny: 0.5 });
     assert.ok(lookRight.yaw > 0 && lookLeft.yaw < 0);
     assert.ok(lookRight.pitch > lookLeft.pitch);
 
@@ -168,9 +168,9 @@ describe('VaultBot procedural eye-tracking engine', () => {
   });
 
   it('morphs custom shapes and expressions cleanly', () => {
-    const engine = new VaultBot.BotEngine(VaultBot.RAYON, 'idle');
-    const cloud = VaultBot.SHAPES.find(s => s.id === 'nuage');
-    const happy = VaultBot.EXPRESSIONS.find(e => e.id === 'heureux');
+    const engine = new CoinBot.BotEngine(CoinBot.RAYON, 'idle');
+    const cloud = CoinBot.SHAPES.find(s => s.id === 'nuage');
+    const happy = CoinBot.EXPRESSIONS.find(e => e.id === 'heureux');
     engine.setShape(cloud.radii, 0);
     engine.setExpression(happy, 0);
     const mid = engine.sample(0.2);

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Modern Minimalist Visualizations Engine
+ * Coinsight — Modern Minimalist Visualizations Engine
  * Custom high-DPI SVG + DOM visualization system replacing generic Chart.js templates.
  * Aligned with the dark obsidian & electric indigo theme (#09080e, #6366f1, #818cf8).
  */

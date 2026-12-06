@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Bank Statement Parser Engine
+ * Coinsight — Bank Statement Parser Engine
  * 
  * Supports CSV, Excel (.xlsx, .xls), and PDF statements for major Indian banks:
  * - HDFC Bank

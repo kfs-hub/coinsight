@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Smart Insights & Financial Intelligence Engine
+ * Coinsight — Smart Insights & Financial Intelligence Engine
  * 
  * Provides dynamic, algorithmic financial pattern detection, month-end
  * pacing projections, 0-100 financial health scoring, and actionable 1-click CTAs.
@@ -305,16 +305,16 @@
   function generateInsights(transactions, subscriptions = []) {
     if (!transactions || transactions.length === 0) {
       return {
-        health: { score: 100, grade: 'Fresh Vault', gradeColor: 'emerald', breakdown: {} },
+        health: { score: 100, grade: 'Fresh Coin', gradeColor: 'emerald', breakdown: {} },
         insights: [
           {
-            id: 'empty_vault',
+            id: 'empty_coin',
             category: 'Getting Started',
             priority: 'ACTIONABLE',
             type: 'info',
             icon: 'lightbulb',
             title: 'Smart Insights Engine Ready',
-            body: 'Once you begin logging transactions or import your bank statement, VaultWealth will detect automated spending velocity, category spikes, and savings optimizations.',
+            body: 'Once you begin logging transactions or import your bank statement, Coinsight will detect automated spending velocity, category spikes, and savings optimizations.',
             action: { label: 'Upload Bank Statement', href: '/upload' }
           }
         ]
@@ -355,7 +355,7 @@
           icon: 'trending-up',
           title: 'High Spending Pacing',
           body: `At your current rate of <strong>${formatINR(metrics.dailyBurn)}/day</strong>, you're projected to spend <strong>${formatINR(metrics.projectedMonthExpense)}</strong> this month (+${overPct}% above your usual baseline).`,
-          action: { label: 'Ask Vault AI to Trim', aiPrompt: `I am currently projected to overspend by ${overPct}% this month. Help me identify categories I can easily trim.` }
+          action: { label: 'Ask Coin AI to Trim', aiPrompt: `I am currently projected to overspend by ${overPct}% this month. Help me identify categories I can easily trim.` }
         });
       } else if (ratio <= 0.85 && metrics.dayOfMonth >= 12) {
         const savingsEst = Math.round(metrics.avgMonthlyExpense - metrics.projectedMonthExpense);
@@ -717,8 +717,8 @@
   }
 
   function askAI(prompt) {
-    if (typeof window.openVaultAssistant === 'function') {
-      window.openVaultAssistant(prompt);
+    if (typeof window.openCoinAssistant === 'function') {
+      window.openCoinAssistant(prompt);
     } else {
       const launcher = document.getElementById('vwChatLauncher');
       if (launcher) {

@@ -4,9 +4,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VaultWealth — Intelligent Personal Finance Tracking</title>
+  <title>Coinsight — Intelligent Personal Finance Tracking</title>
   <meta name="description"
-    content="VaultWealth is a minimal personal finance tracker with real-time analytics and AI expense forecasting.">
+    content="Coinsight is a minimal personal finance tracker with real-time analytics and AI expense forecasting.">
+  <meta name="theme-color" content="#09080e">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:title" content="Coinsight — Intelligent Personal Finance Tracking">
+  <meta property="og:description" content="Coinsight is a minimal personal finance tracker with real-time analytics and AI expense forecasting.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/assets/brand/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Coinsight — Intelligent Personal Finance Tracking">
+  <meta name="twitter:description" content="Coinsight is a minimal personal finance tracker with real-time analytics and AI expense forecasting.">
+  <meta name="twitter:image" content="/assets/brand/og-image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -69,11 +82,48 @@
     }
 
     .brand {
+      height: 36px;
       font-size: 0.95rem;
       font-weight: 600;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: var(--text);
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+    }
+
+    .brand:hover {
+      opacity: 0.95;
+    }
+
+    .brand-icon-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.38);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #a5b4fc;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 0 12px rgba(99, 102, 241, 0.2);
+      flex-shrink: 0;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .brand-icon-mark svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .brand:hover .brand-icon-mark {
+      transform: scale(1.04);
+      border-color: rgba(99, 102, 241, 0.65);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(99, 102, 241, 0.45);
     }
 
     .nav-links {
@@ -208,9 +258,38 @@
       color: rgba(242, 241, 245, 0.3);
     }
 
+    .foot-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .foot-brand svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 720px) {
       .page {
         padding: 0 1.5rem;
+      }
+
+      .brand {
+        height: 32px;
+        font-size: 0.9rem;
+      }
+
+      .brand-icon-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+      }
+
+      .brand-icon-mark svg {
+        width: 16px;
+        height: 16px;
       }
 
       .nav-links {
@@ -226,10 +305,6 @@
       .btn {
         justify-content: center;
       }
-
-      .foot span:last-child {
-        display: none;
-      }
     }
   </style>
 </head>
@@ -240,7 +315,16 @@
 
   <div class="page">
     <header class="nav">
-      <a href="/" class="brand" id="navBrand">VaultWealth</a>
+      <a href="/" class="brand" id="navBrand">
+        <span class="brand-icon-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 512 512" fill="none">
+            <path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="50" stroke-linecap="round"/>
+            <path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="394" cy="122" r="34" fill="#10b981"/>
+          </svg>
+        </span>
+        <span class="brand-text">Coinsight</span>
+      </a>
       <nav>
         <ul class="nav-links">
           <li><a href="/dashboard" id="navDashboard">Dashboard</a></li>
@@ -268,8 +352,14 @@
     </main>
 
     <footer class="foot">
-      <span>&copy; 2026 VaultWealth</span>
-
+      <span class="foot-brand">
+        <svg width="14" height="14" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+          <path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="52" stroke-linecap="round"/>
+          <path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="currentColor" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="394" cy="122" r="34" fill="currentColor"/>
+        </svg>
+        &copy; 2026 Coinsight
+      </span>
     </footer>
   </div>
 
@@ -286,8 +376,8 @@
     })();
   </script>
   <script type="module">
-    import { mountVaultBackground } from './js/ghost-fibers.js';
-    mountVaultBackground(document.getElementById('bg'));
+    import { mountCoinBackground } from './js/ghost-fibers.js';
+    mountCoinBackground(document.getElementById('bg'));
   </script>
 
 </body>

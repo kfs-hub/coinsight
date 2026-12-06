@@ -1,6 +1,8 @@
 <div align="center">
 
-# VaultWealth
+<img src="frontend/assets/brand/coinsight-logo.svg" alt="Coinsight" width="232" />
+
+# Coinsight
 
 **AI-Powered Personal Finance Dashboard, Expense Forecaster & Statement Analyzer**
 
@@ -18,11 +20,11 @@ Record, import, categorize, forecast, and talk to your finances — built with a
 
 ## Key Features
 
-### Vault AI Financial Assistant & Eye-Tracking `VaultBot`
+### Coin AI Financial Assistant & Eye-Tracking `CoinBot`
 - **Real-Time SSE Streaming:** Streams responses token-by-token from Google Gemini (`:streamGenerateContent?alt=sse`) with automatic multi-model fallback and live tool-execution status indicators.
 - **Deterministic Financial Tools:** The assistant never invents numbers or touches raw SQL — it calls 10 server-side tools (`get_financial_overview`, `get_summary`, `get_category_breakdown`, `search_transactions`, `get_monthly_trend`, `build_budget_plan`, `plan_savings_goal`, `find_savings_opportunities`, `get_subscriptions`, and `draft_transaction`) while the server performs exact arithmetic in INR (`₹`).
-- **Interactive Confirm Cards:** Ask Vault to log an expense or income to generate an inline card with **Edit**, **Confirm**, **Cancel**, and post-save **Undo** actions.
-- **Expressive `VaultBot` Companion:** Features a procedural 3D eye-tracking SVG bot (adapted from [Bloub](https://github.com/jeremy-prt/bloub)) that follows your cursor, blinks naturally, reacts dynamically to chat states (`thinking`, `orbit`, `wink`, `notify`, `burst`, `alert`), and includes a built-in **Color & Shape Customizer** (`Pearl`, `Indigo`, `Violet`, `Cyan`, `Mint`, `Noir` × `Orb`, `Squircle`, `Pebble`, `Hex`, `Cloud`).
+- **Interactive Confirm Cards:** Ask Coin to log an expense or income to generate an inline card with **Edit**, **Confirm**, **Cancel**, and post-save **Undo** actions.
+- **Expressive `CoinBot` Companion:** Features a procedural 3D eye-tracking SVG bot (adapted from [Bloub](https://github.com/jeremy-prt/bloub)) that follows your cursor, blinks naturally, reacts dynamically to chat states (`thinking`, `orbit`, `wink`, `notify`, `burst`, `alert`), and includes a built-in **Color & Shape Customizer** (`Pearl`, `Indigo`, `Violet`, `Cyan`, `Mint`, `Noir` × `Orb`, `Squircle`, `Pebble`, `Hex`, `Cloud`).
 - **Power-User UX:** Mid-stream **Stop**, **Copy**, **Regenerate**, **Try again**, page-aware starter prompts, context-aware follow-up chips, smart auto-scroll with jump pill, `Ctrl`/`⌘` + `/` toggle, and per-user `localStorage` persistence.
 
 ### Financial Dashboard & Analytics
@@ -45,7 +47,7 @@ Record, import, categorize, forecast, and talk to your finances — built with a
 
 ### Authentication, Security & Safe Demo Mode
 - **Supabase Auth:** Email/password registration, password reset flow, and **Google Identity Services** sign-in.
-- **Safe Demo Mode & Guided Tour:** Explore the entire app — including analytics, ML forecasts, subscriptions, and the Vault AI assistant — with 6 months of realistic `sessionStorage` sample data that never writes to Supabase.
+- **Safe Demo Mode & Guided Tour:** Explore the entire app — including analytics, ML forecasts, subscriptions, and the Coin AI assistant — with 6 months of realistic `sessionStorage` sample data that never writes to Supabase.
 
 ---
 
@@ -54,7 +56,7 @@ Record, import, categorize, forecast, and talk to your finances — built with a
 ```mermaid
 flowchart LR
     UI["Browser UI (Vanilla ES6+ / Obsidian Glass)"]
-    Bot["VaultBot SVG Engine & Forecast Engine"]
+    Bot["CoinBot SVG Engine & Forecast Engine"]
     API["POST /api/chat (Express / Vercel Node Function)"]
     Gemini["Google Gemini REST API (SSE + Function Calling)"]
     Supa["Supabase (Auth + PostgreSQL + RLS)"]
@@ -87,7 +89,7 @@ flowchart LR
 ## Project Structure
 
 ```text
-VaultWealth/
+Coinsight/
 ├── api/                              # Serverless API (source of truth)
 │   ├── chat.js                       # POST /api/chat (SSE streaming + JSON fallback + tool loop)
 │   └── _lib/
@@ -111,8 +113,8 @@ VaultWealth/
 │   ├── assets/                       # Subscription brand SVGs & sample CSV statement
 │   ├── css/                          # Modular theme, chart, onboarding & chatbot styles
 │   └── js/
-│       ├── vault-bot.js              # Eye-tracking procedural SVG bot engine
-│       ├── chatbot.js                # Streaming Vault assistant widget
+│       ├── coin-bot.js              # Eye-tracking procedural SVG bot engine
+│       ├── chatbot.js                # Streaming Coin assistant widget
 │       ├── forecast-engine.js        # OLS / Theil–Sen / Holt forecasting engine
 │       ├── statement-parser.js       # Multi-bank CSV / Excel / PDF parser
 │       ├── onboarding.js             # Safe Demo Mode & guided spotlight tour
@@ -128,7 +130,7 @@ VaultWealth/
 │   └── generate-sample.mjs           # Sample forecast output generator
 │
 ├── tests/
-│   └── assistant.test.cjs            # Assistant tools, SSE, suggestions & VaultBot tests
+│   └── assistant.test.cjs            # Assistant tools, SSE, suggestions & CoinBot tests
 │
 ├── server.js                         # Local Express dev server (static + /api/chat)
 ├── vercel.json                       # Root Vercel config (rewrites, headers, function limits)
@@ -147,8 +149,8 @@ VaultWealth/
 
 ### 1. Clone & Install
 ```bash
-git clone https://github.com/your-username/VaultWealth.git
-cd VaultWealth
+git clone https://github.com/your-username/Coinsight.git
+cd Coinsight
 npm install
 ```
 
@@ -193,7 +195,7 @@ Open **`http://localhost:3000`** in your browser. `server.js` serves both the st
 | Command | Description |
 | :--- | :--- |
 | `npm start` | Starts the local Express server (`server.js`) at `http://localhost:3000` |
-| `npm test` | Runs all forecasting tests (`ml/forecast.test.mjs`) and assistant/`VaultBot` tests (`tests/assistant.test.cjs`) |
+| `npm test` | Runs all forecasting tests (`ml/forecast.test.mjs`) and assistant/`CoinBot` tests (`tests/assistant.test.cjs`) |
 | `npm run sync:api` | Mirrors `api/` → `frontend/api/` (keep `api/` as the single source of truth) |
 | `npm run generate:sample` | Regenerates `ml/prediction_result.json` from the forecasting engine |
 
@@ -225,4 +227,4 @@ Open **`http://localhost:3000`** in your browser. `server.js` serves both the st
 ## Credits & Context
 
 - **Academic Context:** Originally developed as a B.Tech Computer Science & Engineering mini-project and evolved into a full-featured AI-assisted personal finance platform.
-- **Bot Animation Engine:** `frontend/js/vault-bot.js` adapts the procedural SVG geometry, 3D spherical eye projection, and animation state math from [Bloub](https://github.com/jeremy-prt/bloub) by Jérémy Perret (MIT License).
+- **Bot Animation Engine:** `frontend/js/coin-bot.js` adapts the procedural SVG geometry, 3D spherical eye projection, and animation state math from [Bloub](https://github.com/jeremy-prt/bloub) by Jérémy Perret (MIT License).

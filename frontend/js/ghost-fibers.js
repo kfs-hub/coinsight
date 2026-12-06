@@ -360,8 +360,8 @@ export function createGhostFibers(container, options = {}) {
   };
 }
 
-/** Shared VaultWealth background settings (used by index, login and register). */
-export const VAULT_PRESET = {
+/** Shared Coinsight background settings (used by index, login and register). */
+export const COIN_PRESET = {
   lineColor: '#3c3560',
   glowColor: '#d7d7d7',
   speed: 0.2,
@@ -398,8 +398,8 @@ export const isMobileDevice = () => {
   return isMobileUA || isCoarse || isSmallScreen;
 };
 
-/** Mount the VaultWealth background into an element and fade it in. */
-export function mountVaultBackground(el, extraOptions = {}) {
+/** Mount the Coinsight background into an element and fade it in. */
+export function mountCoinBackground(el, extraOptions = {}) {
   if (!el) return null;
   try {
     const isMobile = isMobileDevice();
@@ -409,7 +409,7 @@ export function mountVaultBackground(el, extraOptions = {}) {
       dpr: 0.75,
       fps: 30
     } : {};
-    const instance = createGhostFibers(el, { ...VAULT_PRESET, ...mobileOverrides, ...extraOptions });
+    const instance = createGhostFibers(el, { ...COIN_PRESET, ...mobileOverrides, ...extraOptions });
     requestAnimationFrame(() => el.classList.add('ready'));
     return instance;
   } catch (err) {

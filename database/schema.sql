@@ -1,5 +1,5 @@
 -- =============================================================================
--- VaultWealth — PostgreSQL Database Schema & Security Definition
+-- Coinsight — PostgreSQL Database Schema & Security Definition
 -- Phase 4: Supabase Database & Row Level Security (RLS)
 -- =============================================================================
 
@@ -70,7 +70,7 @@ BEGIN
             NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''),
             NULLIF(TRIM(NEW.raw_user_meta_data->>'name'), ''),
             NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
-            'Vault User'
+            'Coin User'
         ),
         COALESCE(NEW.email, '')
     )

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Authentication & Session Management Module
+ * Coinsight — Authentication & Session Management Module
  * Phase 5: Supabase Auth Implementation
  * 
  * Handles:
@@ -170,7 +170,7 @@ async function generateGoogleNonce() {
 
 /**
  * 1b. Initializes Google Identity Services (signInWithIdToken) so Google shows
- *     "VaultWealth" / your own site instead of <project-ref>.supabase.co.
+ *     "Coinsight" / your own site instead of <project-ref>.supabase.co.
  *     Falls back seamlessly to the standard OAuth button if GIS cannot load.
  */
 function initGoogleIdentitySignIn() {
@@ -261,7 +261,7 @@ function initGoogleIdentitySignIn() {
 
       slot.classList.add('gsi-ready');
     } catch (err) {
-      console.warn('[VaultWealth] Could not initialize Google Identity Services, keeping OAuth fallback:', err);
+      console.warn('[Coinsight] Could not initialize Google Identity Services, keeping OAuth fallback:', err);
     }
   };
 
@@ -375,7 +375,7 @@ async function handleAuthPageState() {
       window.location.href = '/dashboard';
     }
   } catch (err) {
-    console.warn('[VaultWealth] Could not check existing session on auth page:', err);
+    console.warn('[Coinsight] Could not check existing session on auth page:', err);
   }
 }
 
@@ -407,13 +407,13 @@ function initLogoutButtons() {
           if (k && k.startsWith('vw_chat_')) localStorage.removeItem(k);
         }
       } catch {}
-      window.VaultCache?.clearAll();
+      window.CoinCache?.clearAll();
       const client = getSupabaseClient();
       if (client) {
         try {
           await client.auth.signOut();
         } catch (err) {
-          console.error('[VaultWealth] Error signing out:', err);
+          console.error('[Coinsight] Error signing out:', err);
         }
       }
       window.location.href = '/login';

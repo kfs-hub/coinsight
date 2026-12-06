@@ -1,5 +1,5 @@
 /* ==========================================================================
-   VaultWealth — Auth pages (login / register)
+   Coinsight — Auth pages (login / register)
    Shares the design language of index.html: GhostFibers backdrop, Inter,
    light-weight display type, pill buttons, muted text.
    ========================================================================== */
@@ -58,11 +58,42 @@ html, body {
   justify-content: space-between;
 }
 .brand {
+  height: 36px;
   font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--text);
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+.brand:hover { opacity: 0.95; }
+.brand-icon-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%);
+  border: 1px solid rgba(99, 102, 241, 0.38);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #a5b4fc;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 0 12px rgba(99, 102, 241, 0.2);
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.brand-icon-mark svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.brand:hover .brand-icon-mark {
+  transform: scale(1.04);
+  border-color: rgba(99, 102, 241, 0.65);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(99, 102, 241, 0.45);
 }
 .nav-link {
   font-size: 0.85rem;
@@ -88,6 +119,17 @@ html, body {
   justify-content: space-between;
   font-size: 0.75rem;
   color: var(--faint);
+}
+.foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.foot-brand svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.85;
+  flex-shrink: 0;
 }
 
 /* ── Card ─────────────────────────────────────────────────── */
@@ -315,7 +357,9 @@ html, body {
 @media (max-width: 720px) {
   .page { padding: 0 1.25rem; }
   .nav { height: 68px; }
-  .foot span:last-child { display: none; }
+  .brand { height: 32px; font-size: 0.9rem; }
+  .brand-icon-mark { width: 28px; height: 28px; border-radius: 9px; }
+  .brand-icon-mark svg { width: 16px; height: 16px; }
 
   /* Optimized mobile card rendering: streamlined shadows and smooth backdrop blur */
   .auth-card {

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — GlassSurface Engine (React Bits Port)
+ * Coinsight — GlassSurface Engine (React Bits Port)
  * 
  * Provides liquid glass chromatic refraction, SVG displacement mapping,
  * and high-fidelity fallback for mobile bottom navigation.

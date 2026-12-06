@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Dynamic Dashboard Engine
+ * Coinsight — Dynamic Dashboard Engine
  * Fetches real user transactions from Supabase and computes live metrics,
  * High-DPI modern SVG visualizations, recent activity, and smart insights.
  */
@@ -24,8 +24,8 @@ onReady(async () => {
   await loadDashboardData({ user });
 
   // Listen for refresh events (e.g. when user adds transaction via modal)
-  window.addEventListener('vaultwealth:refresh', async () => {
-    window.VaultCache?.clearAll();
+  window.addEventListener('coinsight:refresh', async () => {
+    window.CoinCache?.clearAll();
     await loadDashboardData({ user, force: true });
   });
 });
@@ -72,7 +72,7 @@ function renderDashboardSkeletons() {
 function renderDashboardAll(txList, subsList, user = null) {
   currentDashboardTx = txList;
   currentDashboardSubs = subsList;
-  window.VaultOnboarding?.renderDashboardOnboarding(txList, subsList, user);
+  window.CoinOnboarding?.renderDashboardOnboarding(txList, subsList, user);
   updateMetricCards(txList);
   renderRecentTransactions(txList.slice(0, 5));
   renderCategoryDoughnutChart(txList);
@@ -86,42 +86,42 @@ function renderDashboardAll(txList, subsList, user = null) {
  * Loads real transaction & subscription data in parallel with stale-while-revalidate caching
  */
 async function loadDashboardData(options = {}) {
-  if (window.VaultOnboarding?.isDemoMode()) {
+  if (window.CoinOnboarding?.isDemoMode()) {
     const user = options.user || await getCurrentUser();
     renderDashboardAll(
-      window.VaultOnboarding.getDemoTransactions(),
-      window.VaultOnboarding.getDemoSubscriptions(),
+      window.CoinOnboarding.getDemoTransactions(),
+      window.CoinOnboarding.getDemoSubscriptions(),
       user
     );
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
   const client = getSupabaseClient();
   if (!client) {
     renderDashboardAll([], getLocalFallbackSubscriptions(), null);
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
   const user = options.user || await getCurrentUser();
   if (!user) {
     renderDashboardAll([], getLocalFallbackSubscriptions(), null);
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
-  const cachedTx = !options.force ? window.VaultCache?.get(user.id, 'transactions') : null;
-  const cachedSubs = !options.force ? window.VaultCache?.get(user.id, 'subscriptions') : null;
+  const cachedTx = !options.force ? window.CoinCache?.get(user.id, 'transactions') : null;
+  const cachedSubs = !options.force ? window.CoinCache?.get(user.id, 'subscriptions') : null;
   const hasCache = Array.isArray(cachedTx) && Array.isArray(cachedSubs);
   let renderedSignature = null;
 
   if (hasCache) {
     renderDashboardAll(cachedTx, cachedSubs, user);
     renderedSignature = JSON.stringify([cachedTx, cachedSubs]);
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
   } else {
-    window.VaultLoader?.start();
+    window.CoinLoader?.start();
     renderDashboardSkeletons();
   }
 
@@ -142,7 +142,7 @@ async function loadDashboardData(options = {}) {
     ]);
 
     if (txRes.error) {
-      console.error('[VaultWealth] Error fetching dashboard transactions:', txRes.error);
+      console.error('[Coinsight] Error fetching dashboard transactions:', txRes.error);
       if (!hasCache) renderDashboardAll([], [], user);
       return;
     }
@@ -150,18 +150,18 @@ async function loadDashboardData(options = {}) {
     const txList = txRes.data || [];
     const subList = (!subRes.error && subRes.data) ? subRes.data : [];
 
-    window.VaultCache?.set(user.id, 'transactions', txList);
-    window.VaultCache?.set(user.id, 'subscriptions', subList);
+    window.CoinCache?.set(user.id, 'transactions', txList);
+    window.CoinCache?.set(user.id, 'subscriptions', subList);
 
     const freshSignature = JSON.stringify([txList, subList]);
     if (freshSignature !== renderedSignature) {
       renderDashboardAll(txList, subList, user);
     }
   } catch (err) {
-    console.error('[VaultWealth] Unexpected error in loadDashboardData:', err);
+    console.error('[Coinsight] Unexpected error in loadDashboardData:', err);
     if (!hasCache) renderDashboardAll([], getLocalFallbackSubscriptions(), user);
   } finally {
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
   }
 }
 

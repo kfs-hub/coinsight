@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Bank Statement Upload & Review Module
+ * Coinsight — Bank Statement Upload & Review Module
  * 
  * Provides interactive modal with:
  *  - Drag-and-drop file upload zone (CSV, Excel, PDF)
@@ -93,7 +93,7 @@
 
           <div class="upload-info-bar">
             ${typeof getSvgIcon === 'function' ? getSvgIcon('shield', '', { width: 16, height: 16 }) : ''}
-            <span>100% Private: Statements are parsed locally on your device. Only confirmed transactions are saved to your vault.</span>
+            <span>100% Private: Statements are parsed locally on your device. Only confirmed transactions are saved to your coin.</span>
           </div>
         </div>
 
@@ -260,7 +260,7 @@
             <button type="button" class="btn btn-secondary" id="uploadCancelBtn">Cancel</button>
             <button type="button" class="btn btn-primary" id="uploadSubmitBtn">
               ${typeof getSvgIcon === 'function' ? getSvgIcon('check-circle', '', { width: 16, height: 16 }) : ''}
-              Import to Vault
+              Import to Coin
             </button>
           </div>
         </div>
@@ -943,7 +943,7 @@
       showToast(`Parsed ${rows.length} transaction${rows.length === 1 ? '' : 's'}${bankDisplay}.`, 'success');
 
     } catch (err) {
-      console.error('[VaultWealth] Statement parse error:', err);
+      console.error('[Coinsight] Statement parse error:', err);
 
       if (err.isPasswordProtected) {
         showStep('uploadStepPassword');
@@ -981,7 +981,7 @@
 
       const user = typeof getCurrentUser === 'function' ? await getCurrentUser() : null;
       if (!user) {
-        showToast('Please sign in to save transactions to your vault.', 'error');
+        showToast('Please sign in to save transactions to your coin.', 'error');
         return;
       }
 
@@ -1008,21 +1008,21 @@
 
       if (error) throw error;
 
-      showToast(`Successfully imported ${insertRows.length} transactions into your Vault!`, 'success');
+      showToast(`Successfully imported ${insertRows.length} transactions into your Coin!`, 'success');
       closeUploadModal();
 
       // Refresh transactions or dashboard
       if (typeof loadTransactions === 'function') {
         await loadTransactions();
       } else {
-        window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
+        window.dispatchEvent(new CustomEvent('coinsight:refresh'));
       }
 
       // Check for recurring subscriptions in the imported rows
       checkAndPromptSubscriptions(selectedRows, client, user);
 
     } catch (err) {
-      console.error('[VaultWealth] Bulk import error:', err);
+      console.error('[Coinsight] Bulk import error:', err);
       showToast('Failed to import transactions: ' + (err.message || err), 'error');
     } finally {
       if (submitBtn) {
@@ -1075,7 +1075,7 @@
         existingSubs.map(s => (s.name || '').trim().toLowerCase())
       );
 
-      // Filter out any candidates that are already tracked in user's vault
+      // Filter out any candidates that are already tracked in user's coin
       const newCandidates = detected.filter(cand => {
         const cName = (cand.name || '').trim().toLowerCase();
         if (existingNames.has(cName)) return false;
@@ -1296,7 +1296,7 @@
         showToast(`Added ${toInsert.length} subscription${toInsert.length > 1 ? 's' : ''} to your tracker!`, 'success');
         closeDetectedSubsModal();
 
-        window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
+        window.dispatchEvent(new CustomEvent('coinsight:refresh'));
         if (typeof window.loadSubscriptions === 'function') {
           await window.loadSubscriptions();
         }

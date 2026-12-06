@@ -38,7 +38,13 @@ Object.entries(rewrites).forEach(([source, destination]) => {
 });
 
 // ── Serve static files from frontend/ ─────────────────────────────────
-app.use(express.static(FRONTEND_DIR));
+app.use(express.static(FRONTEND_DIR, {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.webmanifest')) {
+      res.type('application/manifest+json');
+    }
+  }
+}));
 
 // ── Fallback: serve index.html for unknown routes ─────────────────────
 app.use((_req, res) => {
@@ -46,5 +52,5 @@ app.use((_req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`\n  🏦  VaultWealth running at  http://localhost:${PORT}\n`);
+  console.log(`\n  🏦  Coinsight running at  http://localhost:${PORT}\n`);
 });

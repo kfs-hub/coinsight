@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Skeleton Loading & Page Transition System
+ * Coinsight — Skeleton Loading & Page Transition System
  * Provides rich, dark glassmorphic skeleton screens, shimmering placeholders,
  * and top-level navigation progress bar for zero-flicker page loading.
  */
@@ -7,7 +7,7 @@
 /* =============================================================================
    1. Top-Level Page Navigation Progress Bar
    ============================================================================= */
-#vaultTopLoader {
+#coinTopLoader {
   position: fixed;
   top: 0;
   left: 0;
@@ -21,19 +21,62 @@
   opacity: 0;
 }
 
-#vaultTopLoader.loading {
+#coinTopLoader.loading {
   opacity: 1;
 }
 
-#vaultTopLoader.done {
+#coinTopLoader.done {
   width: 100% !important;
   opacity: 0;
+}
+
+#coinTopLoaderMark {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  z-index: 999999;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 9999px;
+  background: rgba(13, 11, 20, 0.88);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 16px rgba(99, 102, 241, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #a5b4fc;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#coinTopLoaderMark.loading {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#coinTopLoaderMark.done {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-6px);
+}
+
+#coinTopLoaderMark svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  animation: coinPulseGlow 1.4s ease-in-out infinite;
 }
 
 /* =============================================================================
    2. Core Shimmer Keyframes & Base Skeleton Classes
    ============================================================================= */
-@keyframes vaultShimmer {
+@keyframes coinShimmer {
   0% {
     background-position: -250% 0;
   }
@@ -42,7 +85,7 @@
   }
 }
 
-@keyframes vaultPulseGlow {
+@keyframes coinPulseGlow {
   0%, 100% {
     opacity: 0.65;
   }
@@ -59,7 +102,7 @@
     rgba(255, 255, 255, 0.035) 100%
   );
   background-size: 250% 100%;
-  animation: vaultShimmer 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: coinShimmer 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   border-radius: 6px;
   display: inline-block;
   vertical-align: middle;
@@ -211,7 +254,7 @@
   border-radius: 50%;
   border: 14px solid rgba(255, 255, 255, 0.05);
   border-top-color: rgba(99, 102, 241, 0.2);
-  animation: vaultPulseGlow 2s ease-in-out infinite;
+  animation: coinPulseGlow 2s ease-in-out infinite;
 }
 
 .skeleton-chart-bars {
@@ -273,11 +316,11 @@
 /* =============================================================================
    4. Smooth Fade-In Transitions
    ============================================================================= */
-.vault-fade-in {
-  animation: vaultFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.coin-fade-in {
+  animation: coinFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes vaultFadeIn {
+@keyframes coinFadeIn {
   from {
     opacity: 0;
     transform: translateY(3px);

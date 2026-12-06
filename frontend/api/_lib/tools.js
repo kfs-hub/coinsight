@@ -1,5 +1,5 @@
 /**
- * VaultWealth Assistant — tool definitions + implementations.
+ * Coinsight Assistant — tool definitions + implementations.
  *
  * The LLM never sees raw SQL or the full ledger. It calls these typed tools,
  * the server does all the arithmetic, and only compact results go back to

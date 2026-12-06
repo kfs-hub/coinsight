@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Supabase Client Wrapper & API Service Layer
+ * Coinsight — Supabase Client Wrapper & API Service Layer
  * Phase 4: Database & Auth Infrastructure
  * 
  * Provides centralized helper functions for Supabase interactions:
@@ -17,7 +17,7 @@ let cachedUserPromise = null;
  * Per-user sessionStorage cache (stale-while-revalidate) so page switches
  * render immediately without waiting on fresh Supabase round-trips.
  */
-const VaultCache = {
+const CoinCache = {
   PREFIX: 'vw_cache_v1_',
   DEFAULT_TTL_MS: 10 * 60 * 1000, // 10 minutes
 
@@ -74,8 +74,8 @@ const VaultCache = {
   }
 };
 
-window.VaultCache = VaultCache;
-window.addEventListener('vaultwealth:refresh', () => VaultCache.clearAll());
+window.CoinCache = CoinCache;
+window.addEventListener('coinsight:refresh', () => CoinCache.clearAll());
 
 /**
  * Initializes and returns the Supabase client instance.
@@ -87,7 +87,7 @@ function getSupabaseClient() {
 
   // Check if Supabase library is loaded
   if (typeof window.supabase === 'undefined') {
-    console.warn('[VaultWealth] Supabase SDK script is not loaded in this document.');
+    console.warn('[Coinsight] Supabase SDK script is not loaded in this document.');
     return null;
   }
 
@@ -95,7 +95,7 @@ function getSupabaseClient() {
   if (typeof SUPABASE_CONFIG === 'undefined' || 
       SUPABASE_CONFIG.url === 'YOUR_SUPABASE_PROJECT_URL' || 
       !SUPABASE_CONFIG.url) {
-    console.warn('[VaultWealth] Supabase configuration is missing or using placeholder values.');
+    console.warn('[Coinsight] Supabase configuration is missing or using placeholder values.');
     return null;
   }
 
@@ -110,12 +110,12 @@ function getSupabaseClient() {
     supabaseClient.auth.onAuthStateChange((event) => {
       cachedUserPromise = null;
       if (event === 'SIGNED_OUT') {
-        VaultCache.clearAll();
+        CoinCache.clearAll();
       }
     });
     return supabaseClient;
   } catch (err) {
-    console.error('[VaultWealth] Error initializing Supabase client:', err);
+    console.error('[Coinsight] Error initializing Supabase client:', err);
     return null;
   }
 }
@@ -157,11 +157,11 @@ function cleanOAuthCallbackUrl() {
  * Resolves the user's display name across email/password and OAuth (Google) metadata.
  */
 function getUserDisplayName(user) {
-  if (!user) return 'Vault User';
+  if (!user) return 'Coin User';
   return (
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
-    (user.email ? user.email.split('@')[0] : 'Vault User')
+    (user.email ? user.email.split('@')[0] : 'Coin User')
   );
 }
 
@@ -221,7 +221,7 @@ async function getCurrentUser() {
         cleanOAuthCallbackUrl();
         return session.user;
       } catch (err) {
-        console.error('[VaultWealth] Error fetching current user session:', err);
+        console.error('[Coinsight] Error fetching current user session:', err);
         cachedUserPromise = null;
         return null;
       }

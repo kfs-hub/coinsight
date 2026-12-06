@@ -1,5 +1,5 @@
 -- =============================================================================
--- VaultWealth — Subscriptions Table, RLS & Transaction Sync Migration
+-- Coinsight — Subscriptions Table, RLS & Transaction Sync Migration
 -- Phase 15: Subscription Tracker
 -- =============================================================================
 
