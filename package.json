@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node ml/forecast.test.mjs",
+    "test": "node ml/forecast.test.mjs && node --test tests/assistant.test.cjs",
+    "sync:api": "node -e \"require('fs').cpSync('api','frontend/api',{recursive:true})\"",
     "generate:sample": "node ml/generate-sample.mjs"
   },
   "dependencies": {

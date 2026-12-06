@@ -65,4 +65,26 @@ async function fetchTransactions(token, filters = {}) {
   return rows;
 }
 
-module.exports = { getUser, fetchTransactions, SUPABASE_URL };
+/**
+ * Fetches the user's subscriptions (RLS-scoped), ordered by next billing date.
+ * Returns null if the subscriptions table has not been migrated yet.
+ * @param {string} token
+ */
+async function fetchSubscriptions(token) {
+  const params = new URLSearchParams();
+  params.set('select', 'name,amount,billing_cycle,custom_cycle_days,category,payment_method,next_billing_date,status');
+  params.set('order', 'next_billing_date.asc');
+  params.set('limit', '200');
+
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/subscriptions?${params}`, { headers: headers(token) });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const msg = await res.text().catch(() => '');
+    if (msg.includes('42P01') || /does not exist/i.test(msg)) return null;
+    throw new Error(`Supabase subscriptions query failed (${res.status}): ${msg.slice(0, 200)}`);
+  }
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows.map(r => ({ ...r, amount: Number(r.amount) || 0 })) : [];
+}
+
+module.exports = { getUser, fetchTransactions, fetchSubscriptions, SUPABASE_URL };

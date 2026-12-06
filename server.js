@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 3000;
 const FRONTEND_DIR = path.join(__dirname, 'frontend');
 
 // ── API routes (same handlers Vercel deploys from /api) ───────────────
-app.post('/api/chat', express.json({ limit: '64kb' }), require('./api/chat'));
+app.post('/api/chat', express.json({ limit: '512kb' }), require('./api/chat'));
 
 // ── Clean-URL rewrites (mirrors vercel.json) ──────────────────────────
 const rewrites = {

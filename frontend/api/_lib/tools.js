@@ -5,7 +5,6 @@
  * the server does all the arithmetic, and only compact results go back to
  * the model, which keeps answers numerically exact and token usage low.
  */
-const { fetchTransactions } = require('./supabase');
 
 // Mirrors frontend/js/mock-data.js → CATEGORIES
 const CATEGORIES = {
@@ -187,6 +186,11 @@ const declarations = [
     parameters: { type: 'object', properties: {} }
   },
   {
+    name: 'get_subscriptions',
+    description: "User's recurring subscriptions/bills: active list, monthly & yearly cost, and renewals in the next 14 days.",
+    parameters: { type: 'object', properties: {} }
+  },
+  {
     name: 'draft_transaction',
     description: 'Prepares a NEW income/expense entry for the user to confirm in the UI. It does NOT save anything by itself. Use whenever the user asks to add/log/record a transaction.',
     parameters: {
@@ -207,14 +211,14 @@ const declarations = [
 /**
  * @param {string} name
  * @param {object} args
- * @param {{ token: string, today: string, actions: object[] }} ctx
+ * @param {{ token?: string, today: string, actions: object[], data: object }} ctx
  */
 async function runTool(name, args = {}, ctx) {
-  const { token, today } = ctx;
+  const { today, data } = ctx;
 
   switch (name) {
     case 'get_financial_overview': {
-      const rows = await fetchTransactions(token);
+      const rows = await data.transactions();
       if (!rows.length) return { empty: true, note: 'The user has no transactions yet.' };
       const cur = monthBounds(today, 0);
       const prev = monthBounds(today, -1);
@@ -243,14 +247,14 @@ async function runTool(name, args = {}, ctx) {
 
     case 'get_summary': {
       if (!validDate(args.start_date) || !validDate(args.end_date)) return { error: 'start_date and end_date must be YYYY-MM-DD' };
-      const rows = await fetchTransactions(token, { start: args.start_date, end: args.end_date });
+      const rows = await data.transactions({ start: args.start_date, end: args.end_date });
       return { start_date: args.start_date, end_date: args.end_date, ...totals(rows) };
     }
 
     case 'get_category_breakdown': {
       if (!validDate(args.start_date) || !validDate(args.end_date)) return { error: 'start_date and end_date must be YYYY-MM-DD' };
       const type = args.type === 'income' ? 'income' : 'expense';
-      const rows = await fetchTransactions(token, { start: args.start_date, end: args.end_date, type });
+      const rows = await data.transactions({ start: args.start_date, end: args.end_date, type });
       return { start_date: args.start_date, end_date: args.end_date, type, total: totals(rows)[type], categories: byCategory(rows, type) };
     }
 
@@ -264,7 +268,7 @@ async function runTool(name, args = {}, ctx) {
         if (!cat) return { error: `Unknown category "${args.category}"` };
         filters.category = cat;
       }
-      let rows = await fetchTransactions(token, filters);
+      let rows = await data.transactions(filters);
       if (args.keyword) {
         const k = String(args.keyword).toLowerCase();
         rows = rows.filter(t => (t.description || '').toLowerCase().includes(k) || t.category.toLowerCase().includes(k));
@@ -277,7 +281,7 @@ async function runTool(name, args = {}, ctx) {
     case 'get_monthly_trend': {
       const months = Math.min(Math.max(parseInt(args.months, 10) || 6, 2), 12);
       const first = monthBounds(today, -(months - 1));
-      const rows = await fetchTransactions(token, { start: first.start, end: monthBounds(today, 0).end });
+      const rows = await data.transactions({ start: first.start, end: monthBounds(today, 0).end });
       const out = [];
       for (let i = months - 1; i >= 0; i--) {
         const b = monthBounds(today, -i);
@@ -288,7 +292,7 @@ async function runTool(name, args = {}, ctx) {
 
     case 'build_budget_plan': {
       const since = monthBounds(today, -3).start;
-      const rows = await fetchTransactions(token, { start: since });
+      const rows = await data.transactions({ start: since });
       const avg = categoryMonthlyAverages(rows, today, 3);
       const savingsPct = Math.min(Math.max(Number(args.savings_percent) || 20, 5), 60);
       const income = Number(args.monthly_income) > 0 ? Number(args.monthly_income) : avg.avg_income;
@@ -345,7 +349,7 @@ async function runTool(name, args = {}, ctx) {
       if (!(months > 0)) months = 6;
       months = Math.min(months, 120);
 
-      const rows = await fetchTransactions(token, { start: monthBounds(today, -3).start });
+      const rows = await data.transactions({ start: monthBounds(today, -3).start });
       const avg = categoryMonthlyAverages(rows, today, 3);
       const required = target / months;
       const currentSavings = avg.avg_income - avg.avg_expense;
@@ -382,7 +386,7 @@ async function runTool(name, args = {}, ctx) {
 
     case 'find_savings_opportunities': {
       const start = addDays(today, -120);
-      const rows = (await fetchTransactions(token, { start, type: 'expense' }));
+      const rows = (await data.transactions({ start, type: 'expense' }));
       if (!rows.length) return { empty: true };
 
       // 1) Recurring charges — same normalised description in 2+ different months with similar amounts
@@ -428,6 +432,71 @@ async function runTool(name, args = {}, ctx) {
         recurring_monthly_total: r0(recurring.reduce((s, r) => s + r.typical_amount, 0)),
         categories_above_normal: trending,
         small_purchases_last_30_days: { count: small.length, total: r0(small.reduce((s, t) => s + t.amount, 0)), top_categories: smallByCat }
+      };
+    }
+
+    case 'get_subscriptions': {
+      const rows = await data.subscriptions();
+      if (rows === null) return { unavailable: true };
+      if (!rows.length) return { empty: true };
+
+      const monthlyEq = s => {
+        const amt = Number(s.amount) || 0;
+        switch (s.billing_cycle) {
+          case 'weekly': return (amt * 52) / 12;
+          case 'quarterly': return amt / 3;
+          case 'yearly': return amt / 12;
+          case 'custom': return (amt * 30) / (Number(s.custom_cycle_days) || 30);
+          case 'monthly':
+          default: return amt;
+        }
+      };
+
+      const activeRows = rows.filter(s => s.status === 'active');
+      const pausedOrCancelled = rows.length - activeRows.length;
+      let monthlyRawSum = 0;
+
+      const active = activeRows
+        .map(s => {
+          const meq = monthlyEq(s);
+          monthlyRawSum += meq;
+          return {
+            _sort: meq,
+            name: s.name,
+            amount: r2(s.amount),
+            billing_cycle: s.billing_cycle,
+            monthly_equivalent: r0(meq),
+            next_billing_date: s.next_billing_date,
+            category: s.category,
+            payment_method: s.payment_method
+          };
+        })
+        .sort((a, b) => b._sort - a._sort)
+        .slice(0, 25)
+        .map(({ _sort, ...rest }) => rest);
+
+      const todayMs = parseIso(today).getTime();
+      const upcoming_14_days = activeRows
+        .filter(s => validDate(s.next_billing_date))
+        .map(s => {
+          const daysLeft = Math.round((parseIso(s.next_billing_date).getTime() - todayMs) / 86400000);
+          return {
+            name: s.name,
+            amount: r2(s.amount),
+            next_billing_date: s.next_billing_date,
+            days_left: daysLeft
+          };
+        })
+        .filter(s => s.days_left >= 0 && s.days_left <= 14)
+        .sort((a, b) => a.days_left - b.days_left);
+
+      return {
+        active_count: activeRows.length,
+        monthly_total: r0(monthlyRawSum),
+        yearly_total: r0(monthlyRawSum * 12),
+        active,
+        upcoming_14_days,
+        paused_or_cancelled_count: pausedOrCancelled
       };
     }
 

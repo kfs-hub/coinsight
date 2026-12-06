@@ -401,6 +401,12 @@ function initLogoutButtons() {
       e.preventDefault();
       localStorage.removeItem('vaultwealth_demo_session');
       try { sessionStorage.removeItem('vw_demo_mode_v1'); } catch {}
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('vw_chat_')) localStorage.removeItem(k);
+        }
+      } catch {}
       window.VaultCache?.clearAll();
       const client = getSupabaseClient();
       if (client) {

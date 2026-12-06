@@ -89,6 +89,8 @@ VaultWealth/
 
 Copy `frontend/js/config.example.js` → `frontend/js/config.js` locally and fill in your credentials. The file is gitignored. On Vercel, you can optionally inject secrets via **Settings → Environment Variables** (future phase using a server-side proxy).
 
+> **Assistant API sync:** `api/` is the source of truth; run `npm run sync:api` after editing to update the mirrored `frontend/api/` copy.
+
 ---
 
 ## 💻 How to Run Locally
