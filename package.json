@@ -1,7 +1,7 @@
 {
-  "name": "vaultwealth",
+  "name": "coinsight",
   "version": "1.0.0",
-  "description": "VaultWealth - Personal Finance Dashboard",
+  "description": "Coinsight - Personal Finance Dashboard",
   "private": true,
   "scripts": {
     "start": "node server.js",

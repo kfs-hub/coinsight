@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="Coinsight mark">
+  <defs>
+    <linearGradient id="cs-ring" x1="72" y1="72" x2="440" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="55%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="cs-rise" x1="156" y1="304" x2="416" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <!-- Open coin ring (60deg aperture at upper-right) -->
+  <path
+    d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3"
+    stroke="url(#cs-ring)"
+    stroke-width="48"
+    stroke-linecap="round"
+  />
+  <!-- Ascending insight trajectory -->
+  <path
+    d="M 156 304 L 224 236 L 268 276 L 336 192"
+    stroke="url(#cs-rise)"
+    stroke-width="46"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Insight focal peak -->
+  <circle cx="394" cy="122" r="32" fill="#10b981"/>
+</svg>

@@ -1,5 +1,5 @@
 /**
- * VaultWealth Assistant — Data-source abstraction & demo-mode sanitizer.
+ * Coinsight Assistant — Data-source abstraction & demo-mode sanitizer.
  *
  * Unifies real Supabase RLS-scoped fetches (memoized per request) and
  * client-supplied sample demo data behind a single async interface.

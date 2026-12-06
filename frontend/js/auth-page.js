@@ -1,7 +1,7 @@
-import { mountVaultBackground, isMobileDevice } from './ghost-fibers.js';
+import { mountCoinBackground, isMobileDevice } from './ghost-fibers.js';
 import { initLiquidGlass } from './liquid-glass.js';
 
-const bg = mountVaultBackground(document.getElementById('bg'));
+const bg = mountCoinBackground(document.getElementById('bg'));
 initLiquidGlass(document.querySelector('.auth-card'));
 
 // On mobile/touch devices: pause background animation while typing to ensure 0ms input latency

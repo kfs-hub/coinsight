@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Core Category Constants & Formatting Helpers
+ * Coinsight — Core Category Constants & Formatting Helpers
  * Shared utility functions used across Dashboard, Transactions, and Analytics.
  */
 

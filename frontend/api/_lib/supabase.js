@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Server-side Supabase REST helpers (no SDK dependency).
+ * Coinsight — Server-side Supabase REST helpers (no SDK dependency).
  *
  * Every request is made with the *user's* access token, so the existing
  * Row Level Security policies still apply: the assistant can only ever

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Device & Desktop Notification Service
+ * Coinsight — Device & Desktop Notification Service
  * Manages native HTML5 Web Notifications for subscription renewals (3 days prior),
  * permission lifecycle, test notifications, and preference persistence.
  */
@@ -12,7 +12,7 @@
   const CACHE_NOTIFIED_RENEWALS = 'vaultwealth_notified_renewals';
   const SESSION_DISMISSED_BANNER = 'vaultwealth_notif_banner_dismissed';
 
-  const VaultNotifications = {
+  const CoinNotifications = {
     /**
      * Check if Web Notifications are supported in this browser
      */
@@ -54,7 +54,7 @@
           this.saveProfilePref(true);
 
           // Dispatch confirmation alert on device
-          this.sendNotification('VaultWealth — Renewal Alerts Active', {
+          this.sendNotification('Coinsight — Renewal Alerts Active', {
             body: "You'll now receive notifications on this device 3 days before any subscription renews.",
             tag: 'vw-notif-welcome'
           });
@@ -63,13 +63,13 @@
           this.saveProfilePref(false);
         }
 
-        window.dispatchEvent(new CustomEvent('vaultwealth:notif-permission-changed', {
+        window.dispatchEvent(new CustomEvent('coinsight:notif-permission-changed', {
           detail: { permission, isEnabled: this.isEnabled() }
         }));
 
         return permission;
       } catch (err) {
-        console.warn('[VaultNotifications] Error requesting permission:', err);
+        console.warn('[CoinNotifications] Error requesting permission:', err);
         return this.getPermission();
       }
     },
@@ -84,8 +84,8 @@
 
       try {
         const notifOptions = {
-          icon: '/favicon.ico',
-          badge: '/favicon.ico',
+          icon: '/assets/brand/icon-192.png',
+          badge: '/assets/brand/icon-192.png',
           tag: options.tag || `vw-${Date.now()}`,
           body: options.body || '',
           silent: false,
@@ -107,7 +107,7 @@
 
         return notification;
       } catch (err) {
-        console.warn('[VaultNotifications] Failed to display notification:', err);
+        console.warn('[CoinNotifications] Failed to display notification:', err);
         return null;
       }
     },
@@ -129,7 +129,7 @@
         }
       }
 
-      return this.sendNotification('VaultWealth — 3-Day Renewal Alert (Test)', {
+      return this.sendNotification('Coinsight — 3-Day Renewal Alert (Test)', {
         body: 'Upcoming: Spotify Family (₹179/mo) is renewing in 3 days. This is how you will be alerted on this device!',
         tag: 'vw-test-reminder',
         url: '/subscriptions'
@@ -180,7 +180,7 @@
             const amountText = `${currencySymbol}${parseFloat(sub.amount).toFixed(2)}`;
 
             this.sendNotification(`Renewal ${timeLabel}: ${sub.name}`, {
-              body: `${amountText} is due on ${sub.next_billing_date} via ${sub.payment_method || 'Card'}. Click to manage in VaultWealth.`,
+              body: `${amountText} is due on ${sub.next_billing_date} via ${sub.payment_method || 'Card'}. Click to manage in Coinsight.`,
               tag: `vw-sub-${sub.id}-${sub.next_billing_date}`,
               url: '/subscriptions'
             });
@@ -213,10 +213,10 @@
             .eq('id', user.id);
         }
       } catch (err) {
-        console.warn('[VaultNotifications] Could not save preference to profile:', err);
+        console.warn('[CoinNotifications] Could not save preference to profile:', err);
       }
     }
   };
 
-  window.VaultNotifications = VaultNotifications;
+  window.CoinNotifications = CoinNotifications;
 })();

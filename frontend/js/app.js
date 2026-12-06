@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Core Application UI Interactions
+ * Coinsight — Core Application UI Interactions
  * Phase 3: Global Modal, Type Toggle, and Navigation Script
  */
 
@@ -26,11 +26,11 @@ onReady(() => {
  */
 function initSpeculationPrefetch() {
   if (!HTMLScriptElement.supports || !HTMLScriptElement.supports('speculationrules')) return;
-  if (document.querySelector('script[data-vault-speculation]')) return;
+  if (document.querySelector('script[data-coin-speculation]')) return;
 
   const spec = document.createElement('script');
   spec.type = 'speculationrules';
-  spec.dataset.vaultSpeculation = 'true';
+  spec.dataset.coinSpeculation = 'true';
   spec.textContent = JSON.stringify({
     prefetch: [
       {
@@ -235,7 +235,7 @@ function initTransactionModal() {
       updateRenewalInput();
     } else {
       if (modalTitle) modalTitle.textContent = 'Record Transaction';
-      if (modalSubmitBtn) modalSubmitBtn.textContent = 'Save to Vault';
+      if (modalSubmitBtn) modalSubmitBtn.textContent = 'Save to Coin';
       if (modalDescLabel) modalDescLabel.innerHTML = 'Description <span class="optional">(Optional)</span>';
       if (modalDescInput) modalDescInput.placeholder = type === 'expense' ? 'e.g. Lunch at bistro, cloud subscription' : 'e.g. Client invoice, monthly stipend';
       if (modalDateLabel) modalDateLabel.textContent = 'Date';
@@ -352,10 +352,10 @@ function initTransactionModal() {
         if (modalDateInput) modalDateInput.value = new Date().toISOString().split('T')[0];
 
         // Dispatch global refresh event for any active page dashboards
-        window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
+        window.dispatchEvent(new CustomEvent('coinsight:refresh'));
 
       } catch (err) {
-        console.error('[VaultWealth] Error saving transaction from modal:', err);
+        console.error('[Coinsight] Error saving transaction from modal:', err);
         alert('Failed to save transaction: ' + (err.message || err));
       } finally {
         submitBtn.disabled = false;
@@ -536,7 +536,7 @@ window.syncTransactionWithSubscriptions = async function(client, user, params) {
       } catch (e) {}
     }
   } catch (err) {
-    console.warn('[VaultWealth] Subscription synchronization notice:', err);
+    console.warn('[Coinsight] Subscription synchronization notice:', err);
   }
 };
 
@@ -612,17 +612,17 @@ function closeModal(modal) {
   }
 
   window.openStatementUploadModal = async function lazyOpenStatementUploadModal() {
-    window.VaultLoader?.start();
+    window.CoinLoader?.start();
     try {
       await ensureUploadBundleLoaded();
       if (window.openStatementUploadModal !== lazyOpenStatementUploadModal) {
         window.openStatementUploadModal();
       }
     } catch (err) {
-      console.error('[VaultWealth] Could not load statement upload module:', err);
+      console.error('[Coinsight] Could not load statement upload module:', err);
       alert('Failed to load the statement upload module. Please check your connection and try again.');
     } finally {
-      window.VaultLoader?.done();
+      window.CoinLoader?.done();
     }
   };
 })();

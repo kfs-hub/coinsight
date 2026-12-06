@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Dynamic Financial Analytics & Smart Insights Engine
+ * Coinsight — Dynamic Financial Analytics & Smart Insights Engine
  * Phase 9 & 10: Real-time MoM Calculations, Category Distribution & Automated Rule-based Insights
  */
 
@@ -27,8 +27,8 @@ onReady(async () => {
 
   await loadAnalyticsData({ user });
 
-  window.addEventListener('vaultwealth:refresh', async () => {
-    window.VaultCache?.clearAll();
+  window.addEventListener('coinsight:refresh', async () => {
+    window.CoinCache?.clearAll();
     await loadAnalyticsData({ user, force: true });
   });
 });
@@ -105,40 +105,40 @@ function renderAnalyticsAll(txList, subList) {
 }
 
 async function loadAnalyticsData(options = {}) {
-  if (window.VaultOnboarding?.isDemoMode()) {
+  if (window.CoinOnboarding?.isDemoMode()) {
     renderAnalyticsAll(
-      window.VaultOnboarding.getDemoTransactions(),
-      window.VaultOnboarding.getDemoSubscriptions()
+      window.CoinOnboarding.getDemoTransactions(),
+      window.CoinOnboarding.getDemoSubscriptions()
     );
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
   const client = getSupabaseClient();
   if (!client) {
     renderAnalyticsAll([], []);
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
   const user = options.user || await getCurrentUser();
   if (!user) {
     renderAnalyticsAll([], []);
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
-  const cachedTx = !options.force ? window.VaultCache?.get(user.id, 'transactions') : null;
-  const cachedSubs = !options.force ? window.VaultCache?.get(user.id, 'subscriptions') : null;
+  const cachedTx = !options.force ? window.CoinCache?.get(user.id, 'transactions') : null;
+  const cachedSubs = !options.force ? window.CoinCache?.get(user.id, 'subscriptions') : null;
   const hasCache = Array.isArray(cachedTx) && Array.isArray(cachedSubs);
   let renderedSignature = null;
 
   if (hasCache) {
     renderAnalyticsAll(cachedTx, cachedSubs);
     renderedSignature = JSON.stringify([cachedTx, cachedSubs]);
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
   } else {
-    window.VaultLoader?.start();
+    window.CoinLoader?.start();
     renderAnalyticsSkeletons();
   }
 
@@ -158,7 +158,7 @@ async function loadAnalyticsData(options = {}) {
     ]);
 
     if (txRes.error) {
-      console.error('[VaultWealth] Error loading analytics data:', txRes.error);
+      console.error('[Coinsight] Error loading analytics data:', txRes.error);
       if (!hasCache) renderAnalyticsAll([], []);
       return;
     }
@@ -166,8 +166,8 @@ async function loadAnalyticsData(options = {}) {
     const txList = txRes.data || [];
     const subList = (!subRes.error && subRes.data) ? subRes.data : [];
 
-    window.VaultCache?.set(user.id, 'transactions', txList);
-    window.VaultCache?.set(user.id, 'subscriptions', subList);
+    window.CoinCache?.set(user.id, 'transactions', txList);
+    window.CoinCache?.set(user.id, 'subscriptions', subList);
 
     const freshSignature = JSON.stringify([txList, subList]);
     if (freshSignature !== renderedSignature) {
@@ -175,10 +175,10 @@ async function loadAnalyticsData(options = {}) {
     }
 
   } catch (err) {
-    console.error('[VaultWealth] Unexpected error in loadAnalyticsData:', err);
+    console.error('[Coinsight] Unexpected error in loadAnalyticsData:', err);
     if (!hasCache) renderAnalyticsAll([], []);
   } finally {
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
   }
 }
 
@@ -556,7 +556,7 @@ function setForecastUIState(reason, n) {
       </div>
       <div class="vw-empty-cta-actions">
         <button type="button" class="btn btn-primary btn-sm" onclick="openStatementUploadModal()">Upload Bank Statement</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="window.VaultOnboarding?.enterDemoMode()">Preview with Demo Data</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.CoinOnboarding?.enterDemoMode()">Preview with Demo Data</button>
       </div>
     `;
     if (!emptyNotice && container) {
@@ -765,7 +765,7 @@ function wireExportButton(transactions) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', 'vaultwealth_ml_transactions.csv');
+    link.setAttribute('download', 'coinsight_ml_transactions.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

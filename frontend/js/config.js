@@ -1,6 +1,6 @@
 /**
- * VaultWealth — Supabase Configuration
- * Project: VaultWealth
+ * Coinsight — Supabase Configuration
+ * Project: Coinsight
  */
 
 const SUPABASE_CONFIG = {

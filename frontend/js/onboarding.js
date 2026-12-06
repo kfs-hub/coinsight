@@ -1,5 +1,5 @@
 /**
- * VaultWealth — New-User Onboarding, Safe Demo Mode & Interactive Spotlight Tour
+ * Coinsight — New-User Onboarding, Safe Demo Mode & Interactive Spotlight Tour
  *
  * Features:
  *  1. Safe Demo Mode (sessionStorage-only, never writes to Supabase):
@@ -287,7 +287,7 @@
           <span class="vw-demo-banner__dot" aria-hidden="true"></span>
           <div class="vw-demo-banner__text">
             <strong>Demo Mode</strong>
-            <span>— Exploring sample data. Your real Supabase vault is untouched.</span>
+            <span>— Exploring sample data. Your real Supabase coin is untouched.</span>
           </div>
         </div>
         <div class="vw-demo-banner__actions">
@@ -363,7 +363,7 @@
     if (btn) {
       btn.click();
     } else {
-      showToast('Click the sparkle button in the bottom-right corner to open Vault AI.');
+      showToast('Click the sparkle button in the bottom-right corner to open Coin AI.');
     }
   }
 
@@ -401,7 +401,7 @@
       },
       {
         id: 'ai',
-        label: 'Try the Vault AI Assistant',
+        label: 'Try the Coin AI Assistant',
         done: openedChat,
         onClick: () => openChatAssistant()
       }
@@ -423,14 +423,14 @@
       : '';
 
     const heroHtml = showWelcomeHero ? `
-      <section class="vw-welcome-hero" aria-label="Welcome to VaultWealth">
+      <section class="vw-welcome-hero" aria-label="Welcome to Coinsight">
         <div class="vw-welcome-hero__top">
           <div>
             <span class="vw-welcome-hero__eyebrow">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg width="13" height="13" viewBox="0 0 512 512" fill="none" aria-hidden="true"><path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="52" stroke-linecap="round"/><path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><circle cx="394" cy="122" r="34" fill="#10b981"/></svg>
               Quick Start
             </span>
-            <h2 class="vw-welcome-hero__title">Welcome${firstName ? `, <em>${escapeSimple(firstName)}</em>` : ' to <em>VaultWealth</em>'}. Let’s set up your vault.</h2>
+            <h2 class="vw-welcome-hero__title">Welcome${firstName ? `, <em>${escapeSimple(firstName)}</em>` : ' to <em>Coinsight</em>'}. Let’s set up your coin.</h2>
             <p class="vw-welcome-hero__subtitle">
               Your dashboard updates automatically with spending charts, recurring bill tracking, and AI expense forecasts. Pick the fastest way to get started:
             </p>
@@ -565,7 +565,7 @@
         navStep,
         {
           selector: '.vw-chat-launcher',
-          title: 'Meet Your Vault AI Assistant',
+          title: 'Meet Your Coin AI Assistant',
           body: 'Ask questions like “How much did I spend on dining this month?” or type “Spent ₹250 on Swiggy” to draft and save a transaction.'
         }
       ],
@@ -627,7 +627,7 @@
         {
           selector: () => document.getElementById('forecastSourceBadge')?.closest('.card') || document.getElementById('mlForecastChart')?.closest('.card'),
           title: 'AI Expense Forecasting',
-          body: 'With 3+ complete months of data, VaultWealth runs walk-forward regression models to predict next month’s spend with a 95% confidence band.'
+          body: 'With 3+ complete months of data, Coinsight runs walk-forward regression models to predict next month’s spend with a 95% confidence band.'
         },
         {
           selector: () => document.getElementById('analyticsInsightsContainer')?.closest('.card') || document.getElementById('analyticsInsightsContainer'),
@@ -638,7 +638,7 @@
       profile: [
         {
           selector: '#profileForm',
-          title: 'Manage Your Vault Profile',
+          title: 'Manage Your Coin Profile',
           body: 'Update your display name and view your connected Supabase / Google account details.'
         },
         {
@@ -898,7 +898,7 @@
     autoStartPageTour();
   });
 
-  window.VaultOnboarding = {
+  window.CoinOnboarding = {
     isDemoMode,
     enterDemoMode,
     exitDemoMode,

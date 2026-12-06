@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Password reset flow
+ * Coinsight — Password reset flow
  *   /forgot-password : sends the reset email (resetPasswordForEmail)
  *   /reset-password  : the email link lands here; sets the new password (updateUser)
  * Relies on helpers from supabase.js (getSupabaseClient) and auth.js (showAuthAlert, setButtonLoading).
@@ -43,7 +43,7 @@ function initForgotForm() {
         setButtonLoading(btn, false, 'Send reset link');
         return;
       }
-      if (error) console.warn('[VaultWealth] resetPasswordForEmail:', error.message);
+      if (error) console.warn('[Coinsight] resetPasswordForEmail:', error.message);
 
       showAuthAlert(alertBox, 'If an account exists for that email, a reset link is on its way. Check your inbox (and spam).', 'success');
       // Short cooldown so the button can't be hammered

@@ -1,5 +1,5 @@
 /**
- * VaultWealth Assistant — Context-aware follow-up & page starter suggestions.
+ * Coinsight Assistant — Context-aware follow-up & page starter suggestions.
  */
 
 const PAGE_DEFAULTS = {

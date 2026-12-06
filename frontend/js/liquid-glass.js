@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Liquid Glass surface
+ * Coinsight — Liquid Glass surface
  *
  * Applies the SVG chromatic-displacement "liquid glass" backdrop filter to an element.
  * Instead of a fixed base64 PNG (which only fits one aspect ratio), the displacement

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Transaction Management & CRUD Operations
+ * Coinsight — Transaction Management & CRUD Operations
  * Phase 6: Supabase Dynamic Transactions Integration
  * 
  * Handles:
@@ -44,12 +44,12 @@ onReady(async () => {
   initFilterControls();
   initAddEditModalIntegration();
 
-  // Initial fetch (uses VaultCache for instant paint when switching pages)
+  // Initial fetch (uses CoinCache for instant paint when switching pages)
   await loadTransactions({ user });
 
   // Listen for refresh events (e.g. statement upload or modal submit)
-  window.addEventListener('vaultwealth:refresh', async () => {
-    window.VaultCache?.clearAll();
+  window.addEventListener('coinsight:refresh', async () => {
+    window.CoinCache?.clearAll();
     await loadTransactions({ user, force: true });
   });
 });
@@ -58,14 +58,14 @@ onReady(async () => {
  * 1. Fetches all transactions for the authenticated user from Supabase
  */
 async function loadTransactions(options = {}) {
-  if (window.VaultOnboarding?.isDemoMode()) {
-    allTransactions = window.VaultOnboarding.getDemoTransactions();
+  if (window.CoinOnboarding?.isDemoMode()) {
+    allTransactions = window.CoinOnboarding.getDemoTransactions();
     if (typeof window.applyTransactionFilters === 'function') {
       window.applyTransactionFilters();
     } else {
       renderTransactionsTable(allTransactions);
     }
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
@@ -74,10 +74,10 @@ async function loadTransactions(options = {}) {
   const countEl = document.getElementById('txCountSpan') || document.querySelector('.table-container + div span');
 
   if (!client) {
-    console.warn('[VaultWealth] Supabase client not available.');
+    console.warn('[Coinsight] Supabase client not available.');
     allTransactions = [];
     renderTransactionsTable([]);
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
@@ -89,7 +89,7 @@ async function loadTransactions(options = {}) {
       return;
     }
 
-    const cachedTx = !options.force ? window.VaultCache?.get(user.id, 'transactions') : null;
+    const cachedTx = !options.force ? window.CoinCache?.get(user.id, 'transactions') : null;
     const hasCache = Array.isArray(cachedTx);
     let renderedSignature = null;
 
@@ -101,9 +101,9 @@ async function loadTransactions(options = {}) {
       } else {
         renderTransactionsTable(allTransactions);
       }
-      window.VaultLoader?.done();
+      window.CoinLoader?.done();
     } else {
-      window.VaultLoader?.start();
+      window.CoinLoader?.start();
       if (tableBody) {
         tableBody.innerHTML = window.SkeletonTemplates
           ? window.SkeletonTemplates.tableRows(6, 6)
@@ -112,7 +112,7 @@ async function loadTransactions(options = {}) {
               <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
                 <span style="display: inline-flex; align-items: center; gap: 0.5rem; justify-content: center;">
                   ${typeof getSvgIcon === 'function' ? getSvgIcon('spinner', 'icon-spin', { width: 18, height: 18 }) : ''}
-                  Loading transactions from your Vault...
+                  Loading transactions from your Coin...
                 </span>
               </td>
             </tr>
@@ -132,7 +132,7 @@ async function loadTransactions(options = {}) {
           .order('transaction_date', { ascending: false });
 
     if (error) {
-      console.error('[VaultWealth] Error fetching transactions:', error);
+      console.error('[Coinsight] Error fetching transactions:', error);
       if (!hasCache && tableBody) {
         tableBody.innerHTML = `
           <tr>
@@ -149,7 +149,7 @@ async function loadTransactions(options = {}) {
     }
 
     const freshTx = data || [];
-    window.VaultCache?.set(user.id, 'transactions', freshTx);
+    window.CoinCache?.set(user.id, 'transactions', freshTx);
 
     if (JSON.stringify(freshTx) !== renderedSignature) {
       allTransactions = freshTx;
@@ -161,7 +161,7 @@ async function loadTransactions(options = {}) {
     }
 
   } catch (err) {
-    console.error('[VaultWealth] Unexpected error in loadTransactions:', err);
+    console.error('[Coinsight] Unexpected error in loadTransactions:', err);
     if (tableBody) {
       tableBody.innerHTML = `
         <tr>
@@ -175,7 +175,7 @@ async function loadTransactions(options = {}) {
       `;
     }
   } finally {
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
   }
 }
 
@@ -486,7 +486,7 @@ function initAddEditModalIntegration() {
     // Set loading state
     const originalBtnText = modalSubmitBtn.textContent;
     modalSubmitBtn.disabled = true;
-    modalSubmitBtn.textContent = 'Saving to Vault...';
+    modalSubmitBtn.textContent = 'Saving to Coin...';
 
     try {
       if (editingTransactionId) {
@@ -562,12 +562,12 @@ function initAddEditModalIntegration() {
         window.setTransactionModalType('expense');
       }
 
-      // Refresh table or page data (bust cache once; vaultwealth:refresh triggers reload)
-      window.VaultCache?.clearAll();
-      window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
+      // Refresh table or page data (bust cache once; coinsight:refresh triggers reload)
+      window.CoinCache?.clearAll();
+      window.dispatchEvent(new CustomEvent('coinsight:refresh'));
 
     } catch (err) {
-      console.error('[VaultWealth] Error saving transaction:', err);
+      console.error('[Coinsight] Error saving transaction:', err);
       alert('Failed to save transaction: ' + (err.message || err));
     } finally {
       modalSubmitBtn.disabled = false;
@@ -580,8 +580,8 @@ function initAddEditModalIntegration() {
  * 5. Pre-fills modal for Editing a Transaction
  */
 window.handleEditClick = function(id) {
-  if (window.VaultOnboarding?.isDemoMode()) {
-    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to edit your real transactions.');
+  if (window.CoinOnboarding?.isDemoMode()) {
+    window.CoinOnboarding.showToast('Demo Mode is read-only — exit Demo to edit your real transactions.');
     return;
   }
   const tx = allTransactions.find(t => t.id === id);
@@ -646,8 +646,8 @@ window.handleEditClick = function(id) {
  * 6. Deletes a Transaction with Confirmation
  */
 window.handleDeleteClick = async function(id) {
-  if (window.VaultOnboarding?.isDemoMode()) {
-    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to delete your real transactions.');
+  if (window.CoinOnboarding?.isDemoMode()) {
+    window.CoinOnboarding.showToast('Demo Mode is read-only — exit Demo to delete your real transactions.');
     return;
   }
   const tx = allTransactions.find(t => t.id === id);
@@ -679,11 +679,11 @@ window.handleDeleteClick = async function(id) {
     }
 
     // Refresh transaction list
-    window.VaultCache?.clearAll();
+    window.CoinCache?.clearAll();
     await loadTransactions({ force: true });
 
   } catch (err) {
-    console.error('[VaultWealth] Error deleting transaction:', err);
+    console.error('[Coinsight] Error deleting transaction:', err);
     alert('An unexpected error occurred while deleting.');
   }
 };

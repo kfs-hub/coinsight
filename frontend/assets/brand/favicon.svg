@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="Coinsight app icon">
+  <defs>
+    <linearGradient id="cs-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151223"/>
+      <stop offset="100%" stop-color="#09080e"/>
+    </linearGradient>
+    <radialGradient id="cs-glow" cx="0.3" cy="0.25" r="0.75">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#8b5cf6" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#09080e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cs-fav-ring" x1="112" y1="112" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a5b4fc"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="cs-fav-rise" x1="176" y1="304" x2="384" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <!-- Obsidian app icon container -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#cs-bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#cs-glow)"/>
+  <rect x="20" y="20" width="472" height="472" rx="112" stroke="#6366f1" stroke-opacity="0.32" stroke-width="8"/>
+  <!-- Centered Coinsight mark (scaled 0.72 around 256,256) -->
+  <g transform="translate(256 256) scale(0.76) translate(-256 -256)">
+    <path
+      d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3"
+      stroke="url(#cs-fav-ring)"
+      stroke-width="52"
+      stroke-linecap="round"
+    />
+    <path
+      d="M 156 304 L 224 236 L 268 276 L 336 192"
+      stroke="url(#cs-fav-rise)"
+      stroke-width="50"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle cx="394" cy="122" r="34" fill="#10b981"/>
+  </g>
+</svg>

@@ -1,5 +1,5 @@
 /**
- * VaultWealth — VaultBot procedural eye-tracking SVG avatar engine.
+ * Coinsight — CoinBot procedural eye-tracking SVG avatar engine.
  *
  * Adapted from Bloub (https://github.com/jeremy-prt/bloub) by Jérémy Perret
  * under the MIT License — zero-dependency vanilla JS port with dark-theme
@@ -1160,7 +1160,7 @@
     }
   }
 
-  class VaultBotView {
+  class CoinBotView {
     constructor(options = {}) {
       this.size = options.size || 64;
       this.vb = options.viewBoxHalf || DEMI_VIEWBOX;
@@ -1187,7 +1187,7 @@
       this.destroyed = false;
 
       this.uid = `vb${uidCounter++}`;
-      this._buildSvg(options.ariaLabel || 'Vault AI assistant');
+      this._buildSvg(options.ariaLabel || 'Coin AI assistant');
       this._paint(this.engine.sample(0, { reducedMotion }));
 
       attachGlobalListeners();
@@ -1512,7 +1512,7 @@
 
   const api = {
     create(options) {
-      return new VaultBotView(options);
+      return new CoinBotView(options);
     },
     BotEngine,
     eyePoses,
@@ -1531,6 +1531,6 @@
     module.exports = api;
   }
   if (root) {
-    root.VaultBot = api;
+    root.CoinBot = api;
   }
 })(typeof window !== 'undefined' ? window : globalThis);

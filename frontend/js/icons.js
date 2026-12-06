@@ -1,12 +1,12 @@
 /**
- * VaultWealth — Core SVG Icon System
+ * Coinsight — Core SVG Icon System
  * Standardized feather/lucide vector icons replacing all platform emojis.
  */
 
 (function () {
   const ICONS = {
     // Brand & Navigation
-    'brand': '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor"></polygon>',
+    'brand': '<path d="M 20.33 9.77 A 8.625 8.625 0 1 1 14.23 3.67"/><path d="M 7.31 14.25 L 10.5 11.06 L 12.56 12.94 L 15.75 9"/><circle cx="18.47" cy="5.72" r="1.5" fill="currentColor" stroke="none"/>',
     'lightning': '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor"></polygon>',
     'dashboard': '<rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect>',
     'transactions': '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line>',
@@ -108,6 +108,6 @@
   }
 
   // Export to global window object
-  window.VAULT_ICONS = ICONS;
+  window.COIN_ICONS = ICONS;
   window.getSvgIcon = getSvgIcon;
 })();

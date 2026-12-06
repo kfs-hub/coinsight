@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Subscription Tracker Engine
+ * Coinsight — Subscription Tracker Engine
  * Phase 15: Subscriptions Management, Renewal Processing & Spend Analytics
  */
 
@@ -42,7 +42,7 @@ onReady(async () => {
   // 2. Setup event listeners
   initSubEventListeners();
 
-  // 3. Load & render subscriptions immediately (instant from VaultCache when available)
+  // 3. Load & render subscriptions immediately (instant from CoinCache when available)
   await loadSubscriptions({ user });
 
   // 4. Check and display proactive renewal reminders (in-app toasts & native device push)
@@ -53,7 +53,7 @@ onReady(async () => {
 
   // 6. Run cleanup & due-renewal maintenance once per session in the background
   //    so switching to /subscriptions never blocks on 2 extra sequential DB round-trips
-  if (!window.VaultOnboarding?.isDemoMode() && !sessionStorage.getItem('vw_sub_maintenance_done')) {
+  if (!window.CoinOnboarding?.isDemoMode() && !sessionStorage.getItem('vw_sub_maintenance_done')) {
     sessionStorage.setItem('vw_sub_maintenance_done', '1');
     (async () => {
       try {
@@ -67,13 +67,13 @@ onReady(async () => {
           await loadSubscriptions({ force: true, silent: true });
         }
       } catch (err) {
-        console.warn('[VaultWealth] Background subscription maintenance notice:', err);
+        console.warn('[Coinsight] Background subscription maintenance notice:', err);
       }
     })();
   }
 });
 
-window.addEventListener('vaultwealth:notif-permission-changed', () => {
+window.addEventListener('coinsight:notif-permission-changed', () => {
   initDeviceNotificationBanner();
 });
 
@@ -203,7 +203,7 @@ async function cleanupRunawaySubscriptions(userId) {
         .eq('user_id', userId)
         .ilike('description', '%(Recurring renewal)%(Recurring renewal)%');
     } catch (e) {
-      console.warn('[VaultWealth] Cleanup warning:', e);
+      console.warn('[Coinsight] Cleanup warning:', e);
     }
   }
 }
@@ -224,7 +224,7 @@ function cleanupLocalRunawaySubscriptions() {
       }
     }
   } catch (e) {
-    console.warn('[VaultWealth] Local cleanup error:', e);
+    console.warn('[Coinsight] Local cleanup error:', e);
   }
 }
 
@@ -296,14 +296,14 @@ async function processSubscriptionRenewals(userId) {
 
       const { error: txErr } = await client.from('transactions').insert([txPayload]);
       if (txErr) {
-        console.error('[VaultWealth] Error creating subscription transaction:', txErr);
+        console.error('[Coinsight] Error creating subscription transaction:', txErr);
       }
     }
 
     // Notify other components (dashboard & transactions) to refresh
-    window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
+    window.dispatchEvent(new CustomEvent('coinsight:refresh'));
   } catch (err) {
-    console.error('[VaultWealth] Subscription renewal engine error:', err);
+    console.error('[Coinsight] Subscription renewal engine error:', err);
   }
 }
 
@@ -381,17 +381,17 @@ function renderSubscriptionSkeletons() {
 }
 
 async function loadSubscriptions(options = {}) {
-  if (window.VaultOnboarding?.isDemoMode()) {
-    subscriptionsList = window.VaultOnboarding.getDemoSubscriptions();
+  if (window.CoinOnboarding?.isDemoMode()) {
+    subscriptionsList = window.CoinOnboarding.getDemoSubscriptions();
     renderAllViews();
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
     return;
   }
 
   const client = getSupabaseClient();
   const user = options.user || await getCurrentUser();
 
-  const cachedSubs = (!options.force && user) ? window.VaultCache?.get(user.id, 'subscriptions') : null;
+  const cachedSubs = (!options.force && user) ? window.CoinCache?.get(user.id, 'subscriptions') : null;
   const hasCache = Array.isArray(cachedSubs);
   let renderedSignature = null;
 
@@ -399,9 +399,9 @@ async function loadSubscriptions(options = {}) {
     subscriptionsList = cachedSubs.filter(s => !(s.name || '').toLowerCase().includes('(recurring renewal)'));
     renderedSignature = JSON.stringify(subscriptionsList);
     renderAllViews();
-    window.VaultLoader?.done();
+    window.CoinLoader?.done();
   } else if (!options.silent) {
-    window.VaultLoader?.start();
+    window.CoinLoader?.start();
     renderSubscriptionSkeletons();
   }
 
@@ -415,15 +415,15 @@ async function loadSubscriptions(options = {}) {
           .order('next_billing_date', { ascending: true });
 
         if (error) {
-          console.warn('[VaultWealth] Supabase query error, fallback to local storage:', error);
+          console.warn('[Coinsight] Supabase query error, fallback to local storage:', error);
           if (!hasCache) loadLocalSubscriptions();
         } else {
           const freshRaw = data || [];
-          window.VaultCache?.set(user.id, 'subscriptions', freshRaw);
+          window.CoinCache?.set(user.id, 'subscriptions', freshRaw);
           subscriptionsList = freshRaw.filter(s => !(s.name || '').toLowerCase().includes('(recurring renewal)'));
         }
       } catch (err) {
-        console.warn('[VaultWealth] Error fetching subscriptions:', err);
+        console.warn('[Coinsight] Error fetching subscriptions:', err);
         if (!hasCache) loadLocalSubscriptions();
       }
     } else {
@@ -435,7 +435,7 @@ async function loadSubscriptions(options = {}) {
       renderAllViews();
     }
   } finally {
-    if (!options.silent) window.VaultLoader?.done();
+    if (!options.silent) window.CoinLoader?.done();
   }
 }
 
@@ -665,7 +665,7 @@ function renderSubscriptionsList() {
   // Handle Empty State
   if (filtered.length === 0) {
     const isFiltered = Boolean(activeSearchQuery || activeSubFilter !== 'all' || activeCycleFilter !== 'all' || activeChartFilter);
-    const presets = window.VaultOnboarding?.POPULAR_SUB_PRESETS || [];
+    const presets = window.CoinOnboarding?.POPULAR_SUB_PRESETS || [];
     const presetHtml = !isFiltered && presets.length ? `
       <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.25rem;">Quick-add a popular service in 1 click:</div>
       <div class="vw-preset-row">
@@ -1173,8 +1173,8 @@ function checkAndDisplayRenewalToasts() {
   });
 
   // Check and dispatch native 3-day device push notifications if enabled
-  if (window.VaultNotifications && typeof window.VaultNotifications.checkSubscriptionReminders === 'function') {
-    window.VaultNotifications.checkSubscriptionReminders(subscriptionsList);
+  if (window.CoinNotifications && typeof window.CoinNotifications.checkSubscriptionReminders === 'function') {
+    window.CoinNotifications.checkSubscriptionReminders(subscriptionsList);
   }
 }
 
@@ -1186,14 +1186,14 @@ function initDeviceNotificationBanner() {
   const headerBtn = document.getElementById('btnHeaderNotifStatus');
   const headerText = document.getElementById('headerNotifStatusText');
 
-  if (!window.VaultNotifications || !window.VaultNotifications.isSupported()) {
+  if (!window.CoinNotifications || !window.CoinNotifications.isSupported()) {
     if (banner) banner.style.display = 'none';
     if (headerBtn) headerBtn.style.display = 'none';
     return;
   }
 
-  const perm = window.VaultNotifications.getPermission();
-  const isEnabled = window.VaultNotifications.isEnabled();
+  const perm = window.CoinNotifications.getPermission();
+  const isEnabled = window.CoinNotifications.isEnabled();
   const dismissed = sessionStorage.getItem('vaultwealth_notif_banner_dismissed') === 'true';
 
   // Header status pill
@@ -1224,13 +1224,13 @@ function initDeviceNotificationBanner() {
 }
 
 async function enableDeviceNotificationsFromBanner() {
-  if (!window.VaultNotifications) return;
-  const res = await window.VaultNotifications.requestPermission();
+  if (!window.CoinNotifications) return;
+  const res = await window.CoinNotifications.requestPermission();
   const banner = document.getElementById('deviceNotifBanner');
   if (banner) banner.style.display = 'none';
 
   if (res === 'granted') {
-    window.VaultNotifications.checkSubscriptionReminders(subscriptionsList);
+    window.CoinNotifications.checkSubscriptionReminders(subscriptionsList);
     initDeviceNotificationBanner();
   } else if (res === 'denied') {
     alert('Notifications were blocked. You can enable them anytime from your browser site settings or Profile page.');
@@ -1252,13 +1252,13 @@ function dismissDeviceNotificationBanner() {
 }
 
 async function handleNotificationToggleClick() {
-  if (!window.VaultNotifications) return;
-  const perm = window.VaultNotifications.getPermission();
+  if (!window.CoinNotifications) return;
+  const perm = window.CoinNotifications.getPermission();
 
   if (perm === 'granted') {
     const doTest = confirm('Device notifications are currently ACTIVE (3 days prior to renewal).\\n\\nWould you like to send a test notification right now?');
     if (doTest) {
-      await window.VaultNotifications.sendTestNotification();
+      await window.CoinNotifications.sendTestNotification();
     }
   } else if (perm === 'default') {
     await enableDeviceNotificationsFromBanner();
@@ -1347,7 +1347,7 @@ async function handleSubscriptionFormSubmit(e) {
         .select();
 
       if (error) {
-        console.error('[VaultWealth] Error updating subscription:', error);
+        console.error('[Coinsight] Error updating subscription:', error);
         alert('Could not update subscription: ' + error.message);
         return;
       }
@@ -1367,7 +1367,7 @@ async function handleSubscriptionFormSubmit(e) {
             .eq('id', targetSub.transaction_id)
             .eq('user_id', user.id);
         } catch (txErr) {
-          console.warn('[VaultWealth] Could not update linked transaction:', txErr);
+          console.warn('[Coinsight] Could not update linked transaction:', txErr);
         }
       }
     }
@@ -1388,7 +1388,7 @@ async function handleSubscriptionFormSubmit(e) {
         .select();
 
       if (error) {
-        console.error('[VaultWealth] Error creating subscription:', error);
+        console.error('[Coinsight] Error creating subscription:', error);
         alert('Could not save subscription: ' + error.message);
         return;
       }
@@ -1405,12 +1405,12 @@ async function handleSubscriptionFormSubmit(e) {
   saveLocalSubscriptions();
   closeSubscriptionModal();
   renderAllViews();
-  window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
+  window.dispatchEvent(new CustomEvent('coinsight:refresh'));
 }
 
 async function deleteSubscriptionConfirm(subId) {
-  if (window.VaultOnboarding?.isDemoMode()) {
-    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to manage your real subscriptions.');
+  if (window.CoinOnboarding?.isDemoMode()) {
+    window.CoinOnboarding.showToast('Demo Mode is read-only — exit Demo to manage your real subscriptions.');
     return;
   }
   if (!confirm('Are you sure you want to remove this subscription from your tracker?')) return;
@@ -1426,21 +1426,21 @@ async function deleteSubscriptionConfirm(subId) {
       .eq('user_id', user.id);
 
     if (error) {
-      console.error('[VaultWealth] Error deleting subscription:', error);
+      console.error('[Coinsight] Error deleting subscription:', error);
       alert('Could not delete subscription: ' + error.message);
       return;
     }
   }
 
   subscriptionsList = subscriptionsList.filter(s => s.id !== subId);
-  if (user) window.VaultCache?.set(user.id, 'subscriptions', subscriptionsList);
+  if (user) window.CoinCache?.set(user.id, 'subscriptions', subscriptionsList);
   saveLocalSubscriptions();
   renderAllViews();
 }
 
 async function toggleSubStatus(subId) {
-  if (window.VaultOnboarding?.isDemoMode()) {
-    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to pause or resume real subscriptions.');
+  if (window.CoinOnboarding?.isDemoMode()) {
+    window.CoinOnboarding.showToast('Demo Mode is read-only — exit Demo to pause or resume real subscriptions.');
     return;
   }
   const sub = subscriptionsList.find(s => s.id === subId);
@@ -1459,7 +1459,7 @@ async function toggleSubStatus(subId) {
   }
 
   sub.status = nextStatus;
-  if (user) window.VaultCache?.set(user.id, 'subscriptions', subscriptionsList);
+  if (user) window.CoinCache?.set(user.id, 'subscriptions', subscriptionsList);
   saveLocalSubscriptions();
   renderAllViews();
 }
@@ -1469,8 +1469,8 @@ async function toggleSubStatus(subId) {
  * and rolls the next_billing_date forward.
  */
 async function logExpenseNow(subId) {
-  if (window.VaultOnboarding?.isDemoMode()) {
-    window.VaultOnboarding.showToast('Demo Mode is read-only — exit Demo to log real renewal expenses.');
+  if (window.CoinOnboarding?.isDemoMode()) {
+    window.CoinOnboarding.showToast('Demo Mode is read-only — exit Demo to log real renewal expenses.');
     return;
   }
   const sub = subscriptionsList.find(s => s.id === subId);
@@ -1520,7 +1520,7 @@ async function logExpenseNow(subId) {
   renderAllViews();
 
   alert(`Recorded ${formatCurrency(sub.amount)} expense for ${cleanName}. Next renewal scheduled for ${formatDisplayDate(sub.next_billing_date)}.`);
-  window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
+  window.dispatchEvent(new CustomEvent('coinsight:refresh'));
 }
 
 // =============================================================================
@@ -1573,7 +1573,7 @@ function syncSubColorSwatches(activeColor) {
 }
 
 window.openAddSubscriptionWithPreset = function(presetIndex) {
-  const presets = window.VaultOnboarding?.POPULAR_SUB_PRESETS || [];
+  const presets = window.CoinOnboarding?.POPULAR_SUB_PRESETS || [];
   const preset = presets[presetIndex];
   openAddSubscription();
   if (!preset) return;
@@ -1858,7 +1858,7 @@ window.setChartGroupMode = setChartGroupMode;
 window.toggleChartFilter = toggleChartFilter;
 window.clearChartFilter = clearChartFilter;
 
-window.addEventListener('vaultwealth:refresh', () => {
+window.addEventListener('coinsight:refresh', () => {
   if (typeof loadSubscriptions === 'function') {
     loadSubscriptions();
   }

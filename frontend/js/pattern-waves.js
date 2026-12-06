@@ -451,7 +451,7 @@ export function createPatternWaves(container, userOptions = {}) {
   const gl = renderer.gl;
   if (!renderer.isWebgl2) {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    console.warn('[VaultWealth] WebGL2 not supported for PatternWaves.');
+    console.warn('[Coinsight] WebGL2 not supported for PatternWaves.');
     return { update() { }, destroy() { if (root.parentNode) root.parentNode.removeChild(root); } };
   }
   gl.clearColor(0, 0, 0, 0);
@@ -855,7 +855,7 @@ export function createPatternWaves(container, userOptions = {}) {
 }
 
 /**
- * Shared VaultWealth PatternWaves preset matching the usage request and dark aesthetic.
+ * Shared Coinsight PatternWaves preset matching the usage request and dark aesthetic.
  */
 export const PATTERN_WAVES_PRESET = {
   preset: 'pond',
@@ -887,7 +887,7 @@ export function mountPatternWavesBackground(el, customOptions = {}) {
   try {
     return createPatternWaves(el, { ...PATTERN_WAVES_PRESET, ...customOptions });
   } catch (err) {
-    console.warn('[VaultWealth] PatternWaves background initialization error:', err);
+    console.warn('[Coinsight] PatternWaves background initialization error:', err);
     return null;
   }
 }

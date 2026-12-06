@@ -1,5 +1,5 @@
 /**
- * VaultWealth — Global Page Loading & Skeleton Orchestrator
+ * Coinsight — Global Page Loading & Skeleton Orchestrator
  * Provides smooth top-level progress bar transitions and reusable skeleton generators
  * to eliminate flashing and missing data states during asynchronous loads.
  */
@@ -7,29 +7,40 @@
 (function () {
   'use strict';
 
-  // 1. Vault Top-Level Navigation Progress Bar
-  const VaultLoader = {
+  // 1. Coin Top-Level Navigation Progress Bar + Brand Mark Indicator
+  const BRAND_MARK_SVG = '<svg width="14" height="14" viewBox="0 0 512 512" fill="none" aria-hidden="true"><path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="50" stroke-linecap="round"/><path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/><circle cx="394" cy="122" r="34" fill="#10b981"/></svg>';
+
+  const CoinLoader = {
     bar: null,
+    mark: null,
     timer: null,
     progress: 0,
 
     init() {
-      if (document.getElementById('vaultTopLoader')) {
-        this.bar = document.getElementById('vaultTopLoader');
+      if (document.getElementById('coinTopLoader')) {
+        this.bar = document.getElementById('coinTopLoader');
+        this.mark = document.getElementById('coinTopLoaderMark');
         return;
       }
       const el = document.createElement('div');
-      el.id = 'vaultTopLoader';
+      el.id = 'coinTopLoader';
+
+      const markEl = document.createElement('div');
+      markEl.id = 'coinTopLoaderMark';
+      markEl.setAttribute('aria-hidden', 'true');
+      markEl.innerHTML = `${BRAND_MARK_SVG}<span>Coinsight</span>`;
+
       if (document.body) {
-        document.body.prepend(el);
+        document.body.prepend(el, markEl);
       } else {
         document.addEventListener('DOMContentLoaded', () => {
-          if (!document.getElementById('vaultTopLoader') && document.body) {
-            document.body.prepend(el);
+          if (!document.getElementById('coinTopLoader') && document.body) {
+            document.body.prepend(el, markEl);
           }
         });
       }
       this.bar = el;
+      this.mark = markEl;
     },
 
     start() {
@@ -41,6 +52,10 @@
         this.bar.classList.remove('done');
         this.bar.classList.add('loading');
         this.bar.style.width = `${this.progress}%`;
+      }
+      if (this.mark) {
+        this.mark.classList.remove('done');
+        this.mark.classList.add('loading');
       }
 
       this.timer = setInterval(() => {
@@ -66,11 +81,18 @@
         this.bar.style.width = '100%';
         this.bar.classList.add('done');
       }
+      if (this.mark) {
+        this.mark.classList.remove('loading');
+        this.mark.classList.add('done');
+      }
 
       setTimeout(() => {
         if (this.bar) {
           this.bar.classList.remove('loading', 'done');
           this.bar.style.width = '0%';
+        }
+        if (this.mark) {
+          this.mark.classList.remove('loading', 'done');
         }
       }, 400);
     }
@@ -90,7 +112,7 @@
           const dest = url.pathname.replace(/\.html$/, '');
           const curr = window.location.pathname.replace(/\.html$/, '');
           if (dest !== curr) {
-            VaultLoader.start();
+            CoinLoader.start();
           }
         }
       } catch {
@@ -101,12 +123,12 @@
 
     const clickableNav = e.target.closest('[onclick*="location"], [data-nav-href]');
     if (clickableNav) {
-      VaultLoader.start();
+      CoinLoader.start();
     }
   });
 
   window.addEventListener('beforeunload', () => {
-    VaultLoader.start();
+    CoinLoader.start();
   });
 
   // 3. Reusable Skeleton Templates
@@ -263,14 +285,14 @@
   };
 
   // Expose globally
-  window.VaultLoader = VaultLoader;
+  window.CoinLoader = CoinLoader;
   window.SkeletonTemplates = SkeletonTemplates;
 
   // Auto-start loader immediately on page load
-  VaultLoader.start();
+  CoinLoader.start();
 
   // Safety fallback: if page load is still active after 4 seconds, complete loader
   setTimeout(() => {
-    VaultLoader.done();
+    CoinLoader.done();
   }, 4000);
 })();
