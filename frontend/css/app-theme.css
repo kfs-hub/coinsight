@@ -217,8 +217,8 @@ body::after {
 }
 
 .brand-icon-mark {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 0;
   background: transparent;
   border: none;
@@ -300,8 +300,8 @@ body::after {
 .navbar-top.scrolled .brand-icon-mark img,
 .nav.scrolled .brand-icon-mark svg,
 .navbar-top.scrolled .brand-icon-mark svg {
-  width: 21px;
-  height: 21px;
+  width: 24px;
+  height: 24px;
 }
 
 /* Center Nav Links Pill Dock (36px unified height) */
@@ -814,8 +814,8 @@ body::after {
 
 .app-foot-brand img,
 .app-foot-brand svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
   display: block;
   opacity: 0.9;

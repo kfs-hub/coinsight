@@ -908,25 +908,25 @@ function renderCategoryDonut() {
   const groupColors = {};
 
   const referencePalette = [
-    '#fa5c38', // Coral Red-Orange
-    '#fdb827', // Warm Amber Gold
-    '#88c057', // Fresh Spring Green
-    '#29b6f6', // Vivid Sky Blue
-    '#0288d1', // Deep Cerulean Blue
-    '#a855f7', // Purple
-    '#ec4899', // Pink
+    '#6366f1', // Brand Indigo
+    '#8b5cf6', // Brand Violet
+    '#38bdf8', // Sky Cyan
     '#10b981', // Emerald
-    '#6366f1', // Indigo
-    '#f97316'  // Orange
+    '#a78bfa', // Soft Lavender
+    '#f59e0b', // Amber
+    '#ec4899', // Rose Pink
+    '#06b6d4', // Cyan
+    '#818cf8', // Periwinkle
+    '#34d399'  // Mint
   ];
 
   const categoryColorMap = {
-    'Subscriptions': '#fa5c38',
-    'Entertainment': '#fdb827',
-    'Bills & Utilities': '#88c057',
-    'Healthcare': '#29b6f6',
-    'Education': '#0288d1',
-    'Shopping': '#a855f7',
+    'Subscriptions': '#6366f1',
+    'Entertainment': '#8b5cf6',
+    'Bills & Utilities': '#38bdf8',
+    'Healthcare': '#10b981',
+    'Education': '#a78bfa',
+    'Shopping': '#f59e0b',
     'Transport': '#ec4899',
     'Other': '#64748b'
   };
@@ -934,28 +934,29 @@ function renderCategoryDonut() {
   const activeSubs = subscriptionsList.filter(s => s.status === 'active');
 
   if (chartGroupMode === 'service') {
-    activeSubs.forEach((sub, i) => {
+    activeSubs.forEach((sub) => {
       const name = sub.name || 'Unnamed';
       const monthlyVal = normalizeToMonthly(sub.amount, sub.billing_cycle, sub.custom_cycle_days);
       groupTotals[name] = (groupTotals[name] || 0) + monthlyVal;
-      if (!groupColors[name]) {
-        groupColors[name] = referencePalette[i % referencePalette.length];
-      }
     });
   } else {
-    activeSubs.forEach((sub, i) => {
+    activeSubs.forEach((sub) => {
       const cat = sub.category || 'Subscriptions';
       const monthlyVal = normalizeToMonthly(sub.amount, sub.billing_cycle, sub.custom_cycle_days);
       groupTotals[cat] = (groupTotals[cat] || 0) + monthlyVal;
-      if (!groupColors[cat]) {
-        groupColors[cat] = categoryColorMap[cat] || referencePalette[i % referencePalette.length];
-      }
     });
   }
 
-  let labels = Object.keys(groupTotals);
-  let data = Object.values(groupTotals);
-  let sliceColors = labels.map((l, i) => groupColors[l] || referencePalette[i % referencePalette.length]);
+  // Sort slices descending by monthly burn for clean visual hierarchy
+  const sortedEntries = Object.entries(groupTotals).sort((a, b) => b[1] - a[1]);
+  let labels = sortedEntries.map(([k]) => k);
+  let data = sortedEntries.map(([, v]) => v);
+  let sliceColors = labels.map((l, i) => {
+    if (chartGroupMode === 'category' && categoryColorMap[l]) {
+      return categoryColorMap[l];
+    }
+    return referencePalette[i % referencePalette.length];
+  });
 
   const totalBurn = data.reduce((acc, val) => acc + val, 0);
 
@@ -971,6 +972,61 @@ function renderCategoryDonut() {
     sliceColors = ['rgba(255, 255, 255, 0.08)'];
   }
 
+  // Render segmented distribution bar
+  const distBar = document.getElementById('subBurnDistributionBar');
+  if (distBar) {
+    if (isEmpty) {
+      distBar.innerHTML = '';
+    } else {
+      distBar.innerHTML = labels.map((lbl, i) => {
+        const pct = totalBurn > 0 ? (data[i] / totalBurn) * 100 : 0;
+        const opacity = activeChartFilter && activeChartFilter !== lbl ? 0.3 : 1;
+        return `<span class="sub-burn-bar-seg" style="width:${pct.toFixed(2)}%;background:${sliceColors[i]};opacity:${opacity};" title="${escapeHtml(lbl)} (${pct.toFixed(0)}%)"></span>`;
+      }).join('');
+    }
+  }
+
+  // Render crisp interactive HTML legend
+  const legendEl = document.getElementById('subChartLegend');
+  if (legendEl) {
+    if (isEmpty) {
+      legendEl.innerHTML = '<div class="sub-legend-empty">Add an active subscription to see your monthly burn breakdown.</div>';
+    } else {
+      legendEl.innerHTML = labels.map((lbl, i) => {
+        const val = data[i] || 0;
+        const pct = totalBurn > 0 ? ((val / totalBurn) * 100).toFixed(0) : '0';
+        const isSelected = activeChartFilter === lbl;
+        const safeLbl = escapeHtml(lbl);
+        return `
+          <button type="button" class="sub-legend-item${isSelected ? ' active' : ''}" data-legend-label="${safeLbl}" title="${safeLbl} — ${formatCurrency(val)}/mo (${pct}%)">
+            <span class="sub-legend-dot" style="background:${sliceColors[i]};box-shadow:0 0 8px ${sliceColors[i]}66;"></span>
+            <span class="sub-legend-name">${safeLbl}</span>
+            <span class="sub-legend-pct">${pct}%</span>
+            <span class="sub-legend-val">${formatCurrency(val)}</span>
+          </button>
+        `;
+      }).join('');
+
+      legendEl.querySelectorAll('.sub-legend-item').forEach((btn, idx) => {
+        btn.addEventListener('click', () => toggleChartFilter(labels[idx]));
+        btn.addEventListener('mouseenter', () => {
+          if (!subCategoryChart || isEmpty) return;
+          const val = data[idx];
+          const pct = totalBurn > 0 ? ((val / totalBurn) * 100).toFixed(0) : 0;
+          subCategoryChart.config._hoverAmount = formatCurrency(val);
+          subCategoryChart.config._hoverLabel = `${pct}% of burn`;
+          subCategoryChart.draw();
+        });
+        btn.addEventListener('mouseleave', () => {
+          if (!subCategoryChart || isEmpty) return;
+          subCategoryChart.config._hoverAmount = null;
+          subCategoryChart.config._hoverLabel = null;
+          subCategoryChart.draw();
+        });
+      });
+    }
+  }
+
   // Custom Center Label Plugin to draw live amount and subtitle inside cutout
   const centerTextPlugin = {
     id: 'centerDonutText',
@@ -983,19 +1039,20 @@ function renderCategoryDonut() {
 
       ctx.save();
       const amountText = chart.config._hoverAmount || formatCurrency(totalBurn);
-      const subText = chart.config._hoverLabel || (activeChartFilter ? `Filtered: ${activeChartFilter}` : 'Monthly Burn');
+      const rawSub = chart.config._hoverLabel || (activeChartFilter ? activeChartFilter : 'Monthly Burn');
+      const subText = rawSub.length > 16 ? rawSub.slice(0, 15) + '…' : rawSub;
 
       // Amount text
-      ctx.font = '700 1.25rem "JetBrains Mono", monospace';
+      ctx.font = '700 1.05rem "JetBrains Mono", monospace';
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(amountText, centerX, centerY - 8);
 
       // Subtitle text
-      ctx.font = '500 0.72rem "Inter", sans-serif';
-      ctx.fillStyle = activeChartFilter || chart.config._hoverLabel ? '#38bdf8' : 'rgba(255, 255, 255, 0.45)';
-      ctx.fillText(subText, centerX, centerY + 14);
+      ctx.font = '500 0.68rem "Inter", sans-serif';
+      ctx.fillStyle = activeChartFilter || chart.config._hoverLabel ? '#a5b4fc' : 'rgba(242, 241, 245, 0.48)';
+      ctx.fillText(subText, centerX, centerY + 12);
 
       ctx.restore();
     }
@@ -1009,20 +1066,20 @@ function renderCategoryDonut() {
       datasets: [{
         data: data,
         backgroundColor: sliceColors,
-        borderColor: 'transparent',
-        borderWidth: 0,
-        hoverOffset: isEmpty ? 0 : 6
+        borderColor: 'rgba(14, 12, 24, 0.9)',
+        borderWidth: isEmpty ? 0 : 2,
+        hoverOffset: isEmpty ? 0 : 5
       }]
     },
     plugins: [centerTextPlugin],
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '85%',
+      cutout: '76%',
       animation: {
         animateRotate: true,
         animateScale: true,
-        duration: 750,
+        duration: 650,
         easing: 'easeOutQuart'
       },
       onClick: (event, elements) => {
@@ -1037,13 +1094,13 @@ function renderCategoryDonut() {
       },
       onHover: (event, elements) => {
         if (isEmpty) return;
+        event.native && (event.native.target.style.cursor = elements && elements.length > 0 ? 'pointer' : 'default');
         if (elements && elements.length > 0) {
           const idx = elements[0].index;
           const val = data[idx];
-          const label = labels[idx];
           const pct = totalBurn > 0 ? ((val / totalBurn) * 100).toFixed(0) : 0;
           subCategoryChart.config._hoverAmount = formatCurrency(val);
-          subCategoryChart.config._hoverLabel = `${label} (${pct}%)`;
+          subCategoryChart.config._hoverLabel = `${pct}% of burn`;
         } else {
           subCategoryChart.config._hoverAmount = null;
           subCategoryChart.config._hoverLabel = null;
@@ -1052,46 +1109,22 @@ function renderCategoryDonut() {
       },
       plugins: {
         legend: {
-          position: 'right',
-          onClick: (event, legendItem) => {
-            if (isEmpty) return;
-            const clickedLabel = labels[legendItem.index];
-            toggleChartFilter(clickedLabel);
-          },
-          labels: {
-            boxWidth: 8,
-            boxHeight: 8,
-            borderRadius: 4,
-            usePointStyle: true,
-            pointStyle: 'circle',
-            color: 'rgba(255, 255, 255, 0.82)',
-            font: { family: 'Inter', size: 12, weight: 500 },
-            padding: 12,
-            generateLabels: function(chart) {
-              const dataset = chart.data.datasets[0];
-              return chart.data.labels.map((lbl, i) => {
-                const val = dataset.data[i] || 0;
-                const pct = totalBurn > 0 && !isEmpty ? ` (${((val / totalBurn) * 100).toFixed(0)}%)` : '';
-                const isSelected = activeChartFilter === lbl;
-                return {
-                  text: `${lbl}${pct}`,
-                  fillStyle: dataset.backgroundColor[i],
-                  strokeStyle: isSelected ? '#ffffff' : 'transparent',
-                  lineWidth: isSelected ? 2 : 0,
-                  hidden: false,
-                  index: i
-                };
-              });
-            }
-          }
+          display: false
         },
         tooltip: {
           enabled: !isEmpty,
+          backgroundColor: 'rgba(15, 13, 24, 0.96)',
+          titleColor: '#f4f3f7',
+          bodyColor: 'rgba(244, 243, 247, 0.85)',
+          borderColor: 'rgba(129, 140, 248, 0.35)',
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 10,
           callbacks: {
             label: function(ctx) {
               const val = ctx.raw || 0;
               const pct = totalBurn > 0 ? ((val / totalBurn) * 100).toFixed(1) : 0;
-              return ` ${ctx.label}: ${formatCurrency(val)}/mo (${pct}% of burn)`;
+              return ` ${formatCurrency(val)}/mo (${pct}% of burn)`;
             }
           }
         }
@@ -1114,14 +1147,14 @@ function toggleChartFilter(label) {
   } else {
     activeChartFilter = label;
   }
+  renderCategoryDonut();
   renderSubscriptionsList();
-  if (subCategoryChart) subCategoryChart.draw();
 }
 
 function clearChartFilter() {
   activeChartFilter = null;
+  renderCategoryDonut();
   renderSubscriptionsList();
-  if (subCategoryChart) subCategoryChart.draw();
 }
 
 /**

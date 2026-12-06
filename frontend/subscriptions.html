@@ -449,7 +449,7 @@
         </table>
       </div>
 
-      <!-- Analytics Breakdown Donut -->
+      <!-- Analytics Breakdown Donut & Auto-Ledger Reconciliation -->
       <section class="sub-analytics-grid" aria-label="Subscription Analytics">
         <div class="sub-chart-box">
           <div class="sub-chart-header">
@@ -458,19 +458,24 @@
                 <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
                 <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
               </svg>
-              <span id="chartTitleText">Spend Breakdown (Monthly Burn)</span>
+              <span id="chartTitleText">Spend by Service (Monthly Burn)</span>
             </h3>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <div class="chart-view-toggle">
-                <button type="button" id="btnChartByService" class="btn-chart-toggle active" onclick="setChartGroupMode('service')">By Service</button>
-                <button type="button" id="btnChartByCategory" class="btn-chart-toggle" onclick="setChartGroupMode('category')">By Category</button>
-              </div>
+            <div class="chart-view-toggle">
+              <button type="button" id="btnChartByService" class="btn-chart-toggle active" onclick="setChartGroupMode('service')">By Service</button>
+              <button type="button" id="btnChartByCategory" class="btn-chart-toggle" onclick="setChartGroupMode('category')">By Category</button>
             </div>
           </div>
-          <div class="sub-chart-canvas-wrapper" style="position: relative;">
-            <canvas id="subCategoryDonutCanvas"></canvas>
+
+          <div class="sub-burn-bar" id="subBurnDistributionBar" aria-hidden="true"></div>
+
+          <div class="sub-donut-layout">
+            <div class="sub-chart-canvas-wrapper">
+              <canvas id="subCategoryDonutCanvas"></canvas>
+            </div>
+            <div class="sub-chart-legend" id="subChartLegend" role="list" aria-label="Monthly burn breakdown"></div>
           </div>
-          <div id="chartActiveFilterPill" style="display: none; margin-top: 0.65rem; text-align: center;">
+
+          <div id="chartActiveFilterPill" class="sub-chart-filter-row" style="display: none;">
             <span class="active-chart-filter-tag">
               <span id="chartActiveFilterText">Filtered: Gym</span>
               <button type="button" onclick="clearChartFilter()" class="btn-clear-chart-filter" title="Clear filter">&times;</button>
@@ -478,41 +483,51 @@
           </div>
         </div>
 
-        <div class="sub-chart-box" style="display: flex; flex-direction: column; justify-content: space-between;">
-          <div>
+        <div class="sub-chart-box sub-reconcile-card">
+          <div class="sub-reconcile-body">
             <div class="sub-chart-header">
               <h3 class="sub-chart-title">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="1" x2="12" y2="23"></line>
                   <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
                 </svg>
-                Auto-Ledger Reconciliation
+                <span>Auto-Ledger Reconciliation</span>
               </h3>
+              <span class="sub-engine-badge">
+                <span class="sub-engine-dot" aria-hidden="true"></span>
+                Active
+              </span>
             </div>
-            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem;">
-              Coinsight automatically records recurring expense transactions on your ledger whenever a renewal date arrives. 
-              Each cycle rollover keeps your net cash flow and balance metrics completely synchronized without manual data entry.
+
+            <p class="sub-reconcile-desc">
+              Coinsight automatically records recurring expense transactions on your ledger whenever a renewal date arrives, keeping your net cash flow and balance metrics synchronized without manual entry.
             </p>
-            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1rem;">
-              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.5rem;">
-                <span style="color: var(--text-muted);">Auto-Create Status:</span>
-                <span style="color: #34d399; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+
+            <div class="sub-reconcile-panel">
+              <div class="sub-reconcile-row">
+                <span class="sub-reconcile-label">Auto-Create Status</span>
+                <span class="sub-reconcile-status">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="20 6 9 17 4 12"></polyline>
                   </svg>
                   Engine Running
                 </span>
               </div>
-              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem;">
-                <span style="color: var(--text-muted);">Notification Window:</span>
-                <span style="color: var(--text-secondary);">3 Days Before Due Date</span>
+              <div class="sub-reconcile-row">
+                <span class="sub-reconcile-label">Notification Window</span>
+                <span class="sub-reconcile-value">3 Days Before Due Date</span>
+              </div>
+              <div class="sub-reconcile-row">
+                <span class="sub-reconcile-label">Ledger Sync Mode</span>
+                <span class="sub-reconcile-value">Automatic on Renewal</span>
               </div>
             </div>
           </div>
-          <div style="margin-top: 1.5rem;">
-            <a href="/transactions" class="btn btn-outline btn-sm" style="width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px;">
+
+          <div class="sub-reconcile-footer">
+            <a href="/transactions" class="btn btn-secondary btn-sm sub-reconcile-cta">
               <span>View Main Transactions Ledger</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="sub-reconcile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
               </svg>
