@@ -112,7 +112,7 @@ async function loadTransactions(options = {}) {
               <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
                 <span style="display: inline-flex; align-items: center; gap: 0.5rem; justify-content: center;">
                   ${typeof getSvgIcon === 'function' ? getSvgIcon('spinner', 'icon-spin', { width: 18, height: 18 }) : ''}
-                  Loading transactions from your Coin...
+                  Loading your transactions...
                 </span>
               </td>
             </tr>
@@ -486,7 +486,7 @@ function initAddEditModalIntegration() {
     // Set loading state
     const originalBtnText = modalSubmitBtn.textContent;
     modalSubmitBtn.disabled = true;
-    modalSubmitBtn.textContent = 'Saving to Coin...';
+    modalSubmitBtn.textContent = 'Saving transaction...';
 
     try {
       if (editingTransactionId) {

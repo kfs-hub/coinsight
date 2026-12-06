@@ -109,5 +109,6 @@
 
   // Export to global window object
   window.COIN_ICONS = ICONS;
+  window.VAULT_ICONS = ICONS;
   window.getSvgIcon = getSvgIcon;
 })();

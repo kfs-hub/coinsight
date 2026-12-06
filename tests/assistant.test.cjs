@@ -133,6 +133,10 @@ describe('CoinBot procedural eye-tracking engine', () => {
   require('../frontend/js/coin-bot.js');
   const CoinBot = globalThis.CoinBot;
 
+  it('exposes CoinBot and backward-compatible VaultBot alias', () => {
+    assert.equal(globalThis.CoinBot, globalThis.VaultBot);
+  });
+
   it('samples valid SVG geometry across every animation state', () => {
     const engine = new CoinBot.BotEngine(CoinBot.RAYON, 'idle');
     for (const def of CoinBot.STATES) {

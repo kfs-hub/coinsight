@@ -75,7 +75,9 @@ const CoinCache = {
 };
 
 window.CoinCache = CoinCache;
+window.VaultCache = CoinCache;
 window.addEventListener('coinsight:refresh', () => CoinCache.clearAll());
+window.addEventListener('vaultwealth:refresh', () => CoinCache.clearAll());
 
 /**
  * Initializes and returns the Supabase client instance.
@@ -157,11 +159,11 @@ function cleanOAuthCallbackUrl() {
  * Resolves the user's display name across email/password and OAuth (Google) metadata.
  */
 function getUserDisplayName(user) {
-  if (!user) return 'Coin User';
+  if (!user) return 'Coinsight User';
   return (
     user.user_metadata?.full_name ||
     user.user_metadata?.name ||
-    (user.email ? user.email.split('@')[0] : 'Coin User')
+    (user.email ? user.email.split('@')[0] : 'Coinsight User')
   );
 }
 

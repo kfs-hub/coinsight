@@ -286,6 +286,7 @@
 
   // Expose globally
   window.CoinLoader = CoinLoader;
+  window.VaultLoader = CoinLoader;
   window.SkeletonTemplates = SkeletonTemplates;
 
   // Auto-start loader immediately on page load

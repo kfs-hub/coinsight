@@ -7,7 +7,8 @@
 /* =============================================================================
    1. Top-Level Page Navigation Progress Bar
    ============================================================================= */
-#coinTopLoader {
+#coinTopLoader,
+#vaultTopLoader {
   position: fixed;
   top: 0;
   left: 0;
@@ -21,11 +22,13 @@
   opacity: 0;
 }
 
-#coinTopLoader.loading {
+#coinTopLoader.loading,
+#vaultTopLoader.loading {
   opacity: 1;
 }
 
-#coinTopLoader.done {
+#coinTopLoader.done,
+#vaultTopLoader.done {
   width: 100% !important;
   opacity: 0;
 }
@@ -316,7 +319,8 @@
 /* =============================================================================
    4. Smooth Fade-In Transitions
    ============================================================================= */
-.coin-fade-in {
+.coin-fade-in,
+.vault-fade-in {
   animation: coinFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 

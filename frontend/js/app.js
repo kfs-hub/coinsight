@@ -235,7 +235,7 @@ function initTransactionModal() {
       updateRenewalInput();
     } else {
       if (modalTitle) modalTitle.textContent = 'Record Transaction';
-      if (modalSubmitBtn) modalSubmitBtn.textContent = 'Save to Coin';
+      if (modalSubmitBtn) modalSubmitBtn.textContent = 'Save Transaction';
       if (modalDescLabel) modalDescLabel.innerHTML = 'Description <span class="optional">(Optional)</span>';
       if (modalDescInput) modalDescInput.placeholder = type === 'expense' ? 'e.g. Lunch at bistro, cloud subscription' : 'e.g. Client invoice, monthly stipend';
       if (modalDateLabel) modalDateLabel.textContent = 'Date';
@@ -585,7 +585,7 @@ function closeModal(modal) {
   async function ensureUploadBundleLoaded() {
     if (!loadPromise) {
       loadPromise = (async () => {
-        loadStylesheet('css/upload.css');
+        loadStylesheet('css/upload.css?v=4');
         // Load vendor libraries in parallel, then parser & upload UI in order
         await Promise.all([
           typeof XLSX !== 'undefined'
@@ -600,9 +600,9 @@ function closeModal(modal) {
             'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
         if (typeof window.StatementParser === 'undefined') {
-          await loadScript('js/statement-parser.js');
+          await loadScript('js/statement-parser.js?v=4');
         }
-        await loadScript('js/statement-upload.js');
+        await loadScript('js/statement-upload.js?v=4');
       })().catch((err) => {
         loadPromise = null;
         throw err;

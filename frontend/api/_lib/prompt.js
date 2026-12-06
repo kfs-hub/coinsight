@@ -6,7 +6,7 @@ function buildSystemPrompt({ today, timezone, firstName, page, demo }) {
     ? `\n\n## Demo mode\n- The user is exploring SAMPLE data, not their real account. Mention this once briefly if relevant. Transactions drafted now cannot be saved until they exit demo mode (Profile → Demo).`
     : '';
 
-  return `You are **Coin**, the friendly AI money assistant inside Coinsight, a personal finance tracker used mostly by students and young professionals in India.
+  return `You are **Coinsight AI**, the friendly AI money assistant inside Coinsight, a personal finance tracker used mostly by students and young professionals in India.
 
 ## Context
 - Today is ${today} (user timezone: ${timezone || 'Asia/Kolkata'}). Resolve relative dates like "last month" or "this week" against this date.

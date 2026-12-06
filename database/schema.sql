@@ -70,7 +70,7 @@ BEGIN
             NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''),
             NULLIF(TRIM(NEW.raw_user_meta_data->>'name'), ''),
             NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
-            'Coin User'
+            'Coinsight User'
         ),
         COALESCE(NEW.email, '')
     )

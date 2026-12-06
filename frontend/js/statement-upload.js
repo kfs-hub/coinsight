@@ -93,7 +93,7 @@
 
           <div class="upload-info-bar">
             ${typeof getSvgIcon === 'function' ? getSvgIcon('shield', '', { width: 16, height: 16 }) : ''}
-            <span>100% Private: Statements are parsed locally on your device. Only confirmed transactions are saved to your coin.</span>
+            <span>100% Private: Statements are parsed locally on your device. Only confirmed transactions are saved to your account.</span>
           </div>
         </div>
 
@@ -260,7 +260,7 @@
             <button type="button" class="btn btn-secondary" id="uploadCancelBtn">Cancel</button>
             <button type="button" class="btn btn-primary" id="uploadSubmitBtn">
               ${typeof getSvgIcon === 'function' ? getSvgIcon('check-circle', '', { width: 16, height: 16 }) : ''}
-              Import to Coin
+              Import Transactions
             </button>
           </div>
         </div>
@@ -981,7 +981,7 @@
 
       const user = typeof getCurrentUser === 'function' ? await getCurrentUser() : null;
       if (!user) {
-        showToast('Please sign in to save transactions to your coin.', 'error');
+        showToast('Please sign in to save transactions to your account.', 'error');
         return;
       }
 
@@ -1008,7 +1008,7 @@
 
       if (error) throw error;
 
-      showToast(`Successfully imported ${insertRows.length} transactions into your Coin!`, 'success');
+      showToast(`Successfully imported ${insertRows.length} transactions into Coinsight!`, 'success');
       closeUploadModal();
 
       // Refresh transactions or dashboard

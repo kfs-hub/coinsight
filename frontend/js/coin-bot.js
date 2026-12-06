@@ -1187,7 +1187,7 @@
       this.destroyed = false;
 
       this.uid = `vb${uidCounter++}`;
-      this._buildSvg(options.ariaLabel || 'Coin AI assistant');
+      this._buildSvg(options.ariaLabel || 'Coinsight AI assistant');
       this._paint(this.engine.sample(0, { reducedMotion }));
 
       attachGlobalListeners();
@@ -1532,5 +1532,6 @@
   }
   if (root) {
     root.CoinBot = api;
+    root.VaultBot = api;
   }
 })(typeof window !== 'undefined' ? window : globalThis);

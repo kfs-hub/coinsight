@@ -68,7 +68,7 @@
   };
 
   const ICONS = {
-    spark: '<svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="50" stroke-linecap="round"/><path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/><circle cx="394" cy="122" r="34" fill="#10b981"/></svg>',
+    spark: '<svg width="16" height="16" viewBox="0 0 512 512" fill="none" aria-hidden="true"><path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="50" stroke-linecap="round"/><path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/><circle cx="394" cy="122" r="34" fill="#10b981"/></svg>',
     palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
@@ -101,10 +101,12 @@
   let typingBot = null;
   let botStyle = loadBotStyle();
 
-  const isDemo = () => Boolean(window.CoinOnboarding?.isDemoMode?.());
+  const getBotEngine = () => window.CoinBot || window.VaultBot;
+  const getOnboarding = () => window.CoinOnboarding || window.VaultOnboarding;
+  const isDemo = () => Boolean(getOnboarding()?.isDemoMode?.());
   const currentPage = () => location.pathname.replace(/^\/|\.html$/g, '') || 'dashboard';
   const isPhone = () => window.matchMedia('(max-width: 600px)').matches;
-  const hasBotEngine = () => typeof window.CoinBot?.create === 'function';
+  const hasBotEngine = () => typeof getBotEngine()?.create === 'function';
 
   function loadBotStyle() {
     try {
@@ -124,7 +126,7 @@
   }
 
   function activeThemeMeta() {
-    const list = window.CoinBot?.THEMES || [];
+    const list = getBotEngine()?.THEMES || [];
     return list.find(t => t.id === botStyle.theme) || list[0] || { glow: 'rgba(165, 180, 252, 0.35)' };
   }
 
@@ -328,8 +330,9 @@
   // ── DOM ──────────────────────────────────────────────────────────────────
   function buildStyleDrawerHtml() {
     if (!hasBotEngine()) return '';
-    const themes = window.CoinBot.THEMES || [];
-    const shapes = window.CoinBot.SHAPES || [];
+    const botApi = getBotEngine();
+    const themes = botApi.THEMES || [];
+    const shapes = botApi.SHAPES || [];
     return `
       <div class="vw-style-drawer" id="vwChatStyleDrawer" hidden>
         <div class="vw-style-row">
@@ -358,7 +361,7 @@
     launcher.type = 'button';
     launcher.className = 'vw-chat-launcher';
     launcher.id = 'vwChatLauncher';
-    launcher.setAttribute('aria-label', 'Open Coin assistant');
+    launcher.setAttribute('aria-label', 'Open Coinsight AI assistant');
     launcher.setAttribute('aria-expanded', 'false');
     launcher.setAttribute('aria-controls', 'vwChatPanel');
     launcher.innerHTML = `<span class="vw-launcher-bot" id="vwLauncherBot"></span><span class="vw-launcher-badge" id="vwChatBadge" hidden></span>`;
@@ -367,18 +370,18 @@
     panel.className = 'vw-chat-panel';
     panel.id = 'vwChatPanel';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Coin assistant');
+    panel.setAttribute('aria-label', 'Coinsight AI assistant');
     panel.innerHTML = `
       <header class="vw-chat-header">
-        <button type="button" class="vw-chat-avatar" id="vwHeaderBotBtn" title="Say hi to Coin" aria-label="Interact with Coin avatar"></button>
+        <button type="button" class="vw-chat-avatar" id="vwHeaderBotBtn" title="Say hi to Coinsight AI" aria-label="Interact with Coinsight AI avatar"></button>
         <div class="vw-chat-title">
           <div class="vw-chat-title-row">
-            <strong>Coin</strong>
+            <strong>Coinsight AI</strong>
             <span class="vw-chat-brand-mark" aria-hidden="true">${ICONS.spark}</span>
           </div>
           <span class="vw-chat-sub"><span class="vw-chat-sub-text" id="vwChatSubtitle">Ready to help</span>${isDemo() ? '<em class="vw-demo-pill">Demo data</em>' : ''}</span>
         </div>
-        ${hasBotEngine() ? `<button type="button" class="vw-chat-icon-btn" id="vwChatStyleToggle" title="Customize Coin" aria-label="Customize Coin appearance" aria-expanded="false">${ICONS.palette}</button>` : ''}
+        ${hasBotEngine() ? `<button type="button" class="vw-chat-icon-btn" id="vwChatStyleToggle" title="Customize assistant" aria-label="Customize assistant appearance" aria-expanded="false">${ICONS.palette}</button>` : ''}
         <button type="button" class="vw-chat-icon-btn" id="vwChatReset" title="New chat" aria-label="Start a new chat">${ICONS.reset}</button>
         <button type="button" class="vw-chat-icon-btn" id="vwChatClose" title="Close" aria-label="Close assistant">${ICONS.close}</button>
       </header>
@@ -390,7 +393,7 @@
       <div class="vw-chat-suggestions" id="vwChatSuggestions"></div>
       <form class="vw-chat-form" id="vwChatForm" autocomplete="off">
         <textarea class="vw-chat-input" id="vwChatInput" rows="1" maxlength="${MAX_CHARS}"
-          placeholder="Ask about your spending, budget, savings…" aria-label="Message Coin"></textarea>
+          placeholder="Ask about your spending, budget, savings…" aria-label="Message Coinsight AI"></textarea>
         <span class="vw-counter" id="vwChatCounter" hidden></span>
         <button type="submit" class="vw-chat-send" id="vwChatSend" aria-label="Send message" disabled>${ICONS.send}</button>
       </form>
@@ -417,7 +420,8 @@
 
     // Mount live eye-tracking CoinBots (or fallback icon)
     if (hasBotEngine()) {
-      launcherBot = window.CoinBot.create({
+      const botApi = getBotEngine();
+      launcherBot = botApi.create({
         size: 54,
         viewBoxHalf: 146,
         theme: botStyle.theme,
@@ -425,11 +429,11 @@
         follow: true,
         yawMax: 24,
         pitchMax: 18,
-        ariaLabel: 'Coin assistant'
+        ariaLabel: 'Coinsight AI assistant'
       });
       els.launcherSlot.appendChild(launcherBot.el);
 
-      headerBot = window.CoinBot.create({
+      headerBot = botApi.create({
         size: 38,
         viewBoxHalf: 148,
         theme: botStyle.theme,
@@ -438,7 +442,7 @@
         paused: true,
         yawMax: 24,
         pitchMax: 18,
-        ariaLabel: 'Coin avatar'
+        ariaLabel: 'Coinsight AI avatar'
       });
       els.headerBotBtn.appendChild(headerBot.el);
     } else {
@@ -659,7 +663,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'vw-welcome';
     wrap.innerHTML = `
-      <button type="button" class="vw-welcome-stage" id="vwWelcomeBotBtn" title="Click Coin to say hi" aria-label="Interactive Coin assistant character">
+      <button type="button" class="vw-welcome-stage" id="vwWelcomeBotBtn" title="Click to say hi" aria-label="Interactive Coinsight AI character">
         <span class="vw-welcome-aura" aria-hidden="true"></span>
         <span class="vw-welcome-bot-slot" id="vwWelcomeBotSlot"></span>
       </button>
@@ -671,7 +675,7 @@
     const btn = wrap.querySelector('#vwWelcomeBotBtn');
 
     if (hasBotEngine()) {
-      welcomeBot = window.CoinBot.create({
+      welcomeBot = getBotEngine().create({
         size: 94,
         viewBoxHalf: 150,
         theme: botStyle.theme,
@@ -680,7 +684,7 @@
         paused: !els.panel.classList.contains('is-open'),
         yawMax: 28,
         pitchMax: 21,
-        ariaLabel: 'Coin AI companion'
+        ariaLabel: 'Coinsight AI companion'
       });
       slot.appendChild(welcomeBot.el);
       btn.addEventListener('click', () => {
@@ -980,7 +984,7 @@
     if (hasBotEngine()) {
       const slot = document.createElement('span');
       slot.className = 'vw-typing-bot';
-      typingBot = window.CoinBot.create({
+      typingBot = getBotEngine().create({
         size: 32,
         viewBoxHalf: 148,
         theme: botStyle.theme,
@@ -1057,7 +1061,8 @@
   }
 
   function collectDemoData() {
-    const txs = (window.CoinOnboarding?.getDemoTransactions?.() || []).map(t => ({
+    const onboarding = getOnboarding();
+    const txs = (onboarding?.getDemoTransactions?.() || []).map(t => ({
       id: t.id,
       type: t.type,
       amount: t.amount,
@@ -1065,7 +1070,7 @@
       description: t.description,
       transaction_date: t.transaction_date
     }));
-    const subs = (window.CoinOnboarding?.getDemoSubscriptions?.() || []).map(s => ({
+    const subs = (onboarding?.getDemoSubscriptions?.() || []).map(s => ({
       name: s.name,
       amount: s.amount,
       billing_cycle: s.billing_cycle,
@@ -1149,7 +1154,7 @@
 
     try {
       const token = await getToken();
-      if (!token) throw Object.assign(new Error('Please sign in to chat with Coin.'), { friendly: true });
+      if (!token) throw Object.assign(new Error('Please sign in to chat with Coinsight AI.'), { friendly: true });
 
       const history = messages
         .filter(m => (m.role === 'user' || m.role === 'assistant') && !m.error && m.text && m.text.trim())
@@ -1256,7 +1261,7 @@
         headerBot?.setState('idle');
         headerBot?.flashExpression('timide', 1400, 'neutre');
       } else {
-        console.error('[Coin] chat error:', err);
+        console.error('[Coinsight AI] chat error:', err);
         finalizeStreamBubble();
         headerBot?.pulse('alert', 1700, 'idle');
         if (!streamErrorRaised) {
@@ -1319,7 +1324,7 @@
       headerBot?.flashExpression('heureux', 2000, 'neutre');
       window.dispatchEvent(new CustomEvent('coinsight:refresh'));
     } catch (err) {
-      console.error('[Coin] save failed:', err);
+      console.error('[Coinsight AI] save failed:', err);
       m.status = 'error';
       m.errorText = err.message || 'Could not save. Please try again.';
       headerBot?.pulse('alert', 1600, 'idle');
@@ -1347,7 +1352,7 @@
       headerBot?.flashExpression('confus', 1100, 'neutre');
       window.dispatchEvent(new CustomEvent('coinsight:refresh'));
     } catch (err) {
-      console.error('[Coin] undo failed:', err);
+      console.error('[Coinsight AI] undo failed:', err);
       btn.disabled = false;
       btn.textContent = 'Undo';
       return;
@@ -1366,6 +1371,7 @@
       }
     }
   };
+  window.openVaultAssistant = window.openCoinAssistant;
 
   // ── Boot ─────────────────────────────────────────────────────────────────
   async function resolveIdentity() {

@@ -305,7 +305,7 @@
   function generateInsights(transactions, subscriptions = []) {
     if (!transactions || transactions.length === 0) {
       return {
-        health: { score: 100, grade: 'Fresh Coin', gradeColor: 'emerald', breakdown: {} },
+        health: { score: 100, grade: 'Fresh Start', gradeColor: 'emerald', breakdown: {} },
         insights: [
           {
             id: 'empty_coin',
@@ -355,7 +355,7 @@
           icon: 'trending-up',
           title: 'High Spending Pacing',
           body: `At your current rate of <strong>${formatINR(metrics.dailyBurn)}/day</strong>, you're projected to spend <strong>${formatINR(metrics.projectedMonthExpense)}</strong> this month (+${overPct}% above your usual baseline).`,
-          action: { label: 'Ask Coin AI to Trim', aiPrompt: `I am currently projected to overspend by ${overPct}% this month. Help me identify categories I can easily trim.` }
+          action: { label: 'Ask Coinsight AI to Trim', aiPrompt: `I am currently projected to overspend by ${overPct}% this month. Help me identify categories I can easily trim.` }
         });
       } else if (ratio <= 0.85 && metrics.dayOfMonth >= 12) {
         const savingsEst = Math.round(metrics.avgMonthlyExpense - metrics.projectedMonthExpense);
@@ -717,8 +717,11 @@
   }
 
   function askAI(prompt) {
-    if (typeof window.openCoinAssistant === 'function') {
-      window.openCoinAssistant(prompt);
+    const openFn = typeof window.openCoinAssistant === 'function'
+      ? window.openCoinAssistant
+      : (typeof window.openVaultAssistant === 'function' ? window.openVaultAssistant : null);
+    if (openFn) {
+      openFn(prompt);
     } else {
       const launcher = document.getElementById('vwChatLauncher');
       if (launcher) {

@@ -418,4 +418,7 @@ export function mountCoinBackground(el, extraOptions = {}) {
   }
 }
 
+export const VAULT_PRESET = COIN_PRESET;
+export const mountVaultBackground = mountCoinBackground;
+
 export default createGhostFibers;

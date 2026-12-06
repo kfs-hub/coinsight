@@ -287,7 +287,7 @@
           <span class="vw-demo-banner__dot" aria-hidden="true"></span>
           <div class="vw-demo-banner__text">
             <strong>Demo Mode</strong>
-            <span>— Exploring sample data. Your real Supabase coin is untouched.</span>
+            <span>— Exploring sample data. Your real Coinsight data is untouched.</span>
           </div>
         </div>
         <div class="vw-demo-banner__actions">
@@ -363,7 +363,7 @@
     if (btn) {
       btn.click();
     } else {
-      showToast('Click the sparkle button in the bottom-right corner to open Coin AI.');
+      showToast('Click the assistant button in the bottom-right corner to open Coinsight AI.');
     }
   }
 
@@ -401,7 +401,7 @@
       },
       {
         id: 'ai',
-        label: 'Try the Coin AI Assistant',
+        label: 'Try the Coinsight AI Assistant',
         done: openedChat,
         onClick: () => openChatAssistant()
       }
@@ -430,7 +430,7 @@
               <svg width="13" height="13" viewBox="0 0 512 512" fill="none" aria-hidden="true"><path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="52" stroke-linecap="round"/><path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><circle cx="394" cy="122" r="34" fill="#10b981"/></svg>
               Quick Start
             </span>
-            <h2 class="vw-welcome-hero__title">Welcome${firstName ? `, <em>${escapeSimple(firstName)}</em>` : ' to <em>Coinsight</em>'}. Let’s set up your coin.</h2>
+            <h2 class="vw-welcome-hero__title">Welcome${firstName ? `, <em>${escapeSimple(firstName)}</em>` : ' to <em>Coinsight</em>'}. Let’s set up your account.</h2>
             <p class="vw-welcome-hero__subtitle">
               Your dashboard updates automatically with spending charts, recurring bill tracking, and AI expense forecasts. Pick the fastest way to get started:
             </p>
@@ -565,7 +565,7 @@
         navStep,
         {
           selector: '.vw-chat-launcher',
-          title: 'Meet Your Coin AI Assistant',
+          title: 'Meet Your Coinsight AI Assistant',
           body: 'Ask questions like “How much did I spend on dining this month?” or type “Spent ₹250 on Swiggy” to draft and save a transaction.'
         }
       ],
@@ -638,7 +638,7 @@
       profile: [
         {
           selector: '#profileForm',
-          title: 'Manage Your Coin Profile',
+          title: 'Manage Your Coinsight Profile',
           body: 'Update your display name and view your connected Supabase / Google account details.'
         },
         {
@@ -910,4 +910,5 @@
     showToast,
     POPULAR_SUB_PRESETS
   };
+  window.VaultOnboarding = window.CoinOnboarding;
 })();

@@ -219,4 +219,5 @@
   };
 
   window.CoinNotifications = CoinNotifications;
+  window.VaultNotifications = CoinNotifications;
 })();

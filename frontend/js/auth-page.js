@@ -1,4 +1,4 @@
-import { mountCoinBackground, isMobileDevice } from './ghost-fibers.js';
+import { mountCoinBackground, isMobileDevice } from './ghost-fibers.js?v=4';
 import { initLiquidGlass } from './liquid-glass.js';
 
 const bg = mountCoinBackground(document.getElementById('bg'));
