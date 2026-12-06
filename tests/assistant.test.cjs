@@ -128,3 +128,55 @@ describe('createSseParser', () => {
     assert.deepEqual(events, [{ a: 1 }, { b: 2 }, { c: 3 }]);
   });
 });
+
+describe('VaultBot procedural eye-tracking engine', () => {
+  require('../frontend/js/vault-bot.js');
+  const VaultBot = globalThis.VaultBot;
+
+  it('samples valid SVG geometry across every animation state', () => {
+    const engine = new VaultBot.BotEngine(VaultBot.RAYON, 'idle');
+    for (const def of VaultBot.STATES) {
+      engine.setState(def.id, 1);
+      const frame = engine.sample(1.6);
+      assert.ok(frame.bodyPath.startsWith('M') && frame.bodyPath.endsWith('Z'), `bodyPath valid for ${def.id}`);
+      assert.ok(Number.isFinite(frame.bodyAlpha));
+      if (def.id === 'idle' || def.id === 'wink' || def.id === 'notify') {
+        assert.equal(frame.eyes.length, 2, `two eyes visible in ${def.id}`);
+      }
+      if (def.id === 'notify') {
+        assert.ok(frame.notif && frame.notch, 'notify state produces dot and notch');
+      }
+      if (def.id === 'orbit' || def.id === 'comet') {
+        assert.ok(frame.arcs.length > 0, `${def.id} produces 3D orbital arcs`);
+      }
+    }
+  });
+
+  it('tracks pointer gaze smoothly and ignores NaN targets', () => {
+    const engine = new VaultBot.BotEngine(VaultBot.RAYON, 'idle');
+    const lookRight = VaultBot.lookTarget({ nx: 1, ny: -0.5 });
+    const lookLeft = VaultBot.lookTarget({ nx: -1, ny: 0.5 });
+    assert.ok(lookRight.yaw > 0 && lookLeft.yaw < 0);
+    assert.ok(lookRight.pitch > lookLeft.pitch);
+
+    engine.setLook(lookRight, 0, 0.2);
+    const fRight = engine.sample(0.5);
+    engine.setLook({ yaw: NaN, pitch: 0, mix: 1, spin: 0, wander: 0 }, 0.6, 0.2);
+    const fAfterNaN = engine.sample(0.9);
+    assert.ok(!fAfterNaN.eyes[0].matrix.includes('NaN'), 'NaN look target must be rejected');
+    assert.ok(fRight.eyes.length === 2);
+  });
+
+  it('morphs custom shapes and expressions cleanly', () => {
+    const engine = new VaultBot.BotEngine(VaultBot.RAYON, 'idle');
+    const cloud = VaultBot.SHAPES.find(s => s.id === 'nuage');
+    const happy = VaultBot.EXPRESSIONS.find(e => e.id === 'heureux');
+    engine.setShape(cloud.radii, 0);
+    engine.setExpression(happy, 0);
+    const mid = engine.sample(0.2);
+    const end = engine.sample(1.0);
+    assert.ok(mid.bodyPath.length > 20 && end.bodyPath.length > 20);
+    assert.equal(end.eyes.length, 2);
+  });
+});
+

@@ -1,51 +1,81 @@
 /* ==========================================================================
-   VaultWealth — Vault Assistant (chat widget)
-   Matches app-theme.css: obsidian glass, hairline borders, Inter, pill inputs.
+   VaultWealth — Vault Assistant (eye-tracking VaultBot + obsidian-glass panel)
+   Matches app-theme.css: deep obsidian glass, hairline borders, Inter, pills.
    Mobile: solid surfaces (no backdrop-filter) to keep scrolling/typing smooth.
    ========================================================================== */
 
 .vw-chat-launcher {
+  --vw-bot-glow: rgba(165, 180, 252, 0.35);
   position: fixed;
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   z-index: 1100;
-  width: 56px;
-  height: 56px;
+  width: 62px;
+  height: 62px;
+  padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-top-color: rgba(255, 255, 255, 0.4);
-  background:
-    radial-gradient(120% 120% at 30% 20%, rgba(139, 92, 246, 0.95), rgba(99, 102, 241, 0.9) 45%, rgba(56, 30, 120, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.3);
+  background: radial-gradient(125% 125% at 30% 18%, rgba(28, 24, 46, 0.96), rgba(12, 10, 20, 0.98) 68%);
   color: #fff;
   display: grid;
   place-items: center;
   cursor: pointer;
   box-shadow:
-    0 14px 34px -8px rgba(99, 102, 241, 0.65),
-    0 6px 16px rgba(0, 0, 0, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.45);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, opacity 0.2s ease;
+    0 16px 36px -10px rgba(0, 0, 0, 0.72),
+    0 0 28px -6px var(--vw-bot-glow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.25s ease, opacity 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.vw-chat-launcher:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 18px 40px -8px rgba(99, 102, 241, 0.8), 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.5); }
-.vw-chat-launcher:active { transform: scale(0.96); }
+.vw-chat-launcher:hover {
+  transform: translateY(-3px) scale(1.05);
+  border-color: rgba(165, 180, 252, 0.45);
+  box-shadow:
+    0 20px 42px -10px rgba(0, 0, 0, 0.78),
+    0 0 36px -4px var(--vw-bot-glow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3);
+}
+.vw-chat-launcher:active { transform: scale(0.95); }
+.vw-chat-launcher.is-active {
+  border-color: rgba(165, 180, 252, 0.5);
+  box-shadow:
+    0 12px 30px -8px rgba(0, 0, 0, 0.7),
+    0 0 0 3px rgba(99, 102, 241, 0.22),
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
 .vw-chat-launcher:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.vw-chat-launcher svg { width: 24px; height: 24px; }
+.vw-launcher-bot {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  pointer-events: none;
+}
+.vw-bot-svg {
+  pointer-events: none;
+}
+.vw-launcher-bot .vw-bot-svg {
+  width: 54px;
+  height: 54px;
+  display: block;
+  overflow: visible;
+}
 .vw-chat-launcher::after {
   content: '';
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  border: 1px solid rgba(139, 92, 246, 0.55);
-  animation: vw-pulse 2.8s ease-out infinite;
+  border: 1px solid var(--vw-bot-glow);
+  animation: vw-pulse 3.2s ease-out infinite;
   pointer-events: none;
 }
 .vw-launcher-badge {
   position: absolute;
   top: 2px;
   right: 2px;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: #f43f5e;
   box-shadow: 0 0 0 2px #0f0c17, 0 0 8px rgba(244, 63, 94, 0.8);
@@ -53,70 +83,119 @@
 }
 .vw-launcher-badge[hidden] { display: none; }
 .vw-chat-launcher.is-hidden { opacity: 0; pointer-events: none; transform: scale(0.8); }
-@keyframes vw-pulse { 0% { transform: scale(0.95); opacity: 0.9; } 70%, 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes vw-pulse {
+  0% { transform: scale(0.96); opacity: 0.75; }
+  70%, 100% { transform: scale(1.34); opacity: 0; }
+}
 
 /* ── Panel ─────────────────────────────────────────────────── */
 .vw-chat-panel {
+  --vw-bot-glow: rgba(165, 180, 252, 0.35);
   position: fixed;
   right: 24px;
-  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(98px + env(safe-area-inset-bottom, 0px));
   z-index: 1101;
-  width: 390px;
-  height: min(600px, calc(100vh - 130px));
+  width: 404px;
+  height: min(636px, calc(100vh - 124px));
   display: flex;
   flex-direction: column;
-  border-radius: 24px;
+  border-radius: 26px;
   overflow: hidden;
   color: var(--text-primary, #f4f3f7);
   font-family: var(--font-sans, 'Inter', sans-serif);
-  background: rgba(16, 13, 24, 0.86);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-top-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(99, 102, 241, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(90% 42% at 50% 0%, rgba(99, 102, 241, 0.12), transparent 72%),
+    linear-gradient(180deg, rgba(20, 17, 32, 0.9), rgba(13, 11, 20, 0.93));
+  -webkit-backdrop-filter: blur(26px) saturate(1.45);
+  backdrop-filter: blur(26px) saturate(1.45);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 34px 86px -22px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(99, 102, 241, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transform-origin: bottom right;
   opacity: 0;
-  transform: translateY(12px) scale(0.97);
+  transform: translateY(14px) scale(0.96);
   pointer-events: none;
   visibility: hidden;
-  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.28s;
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.3s;
 }
 .vw-chat-panel.is-open {
   opacity: 1;
   transform: none;
   pointer-events: auto;
   visibility: visible;
-  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
 }
 
+/* ── Header ────────────────────────────────────────────────── */
 .vw-chat-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 16px 14px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  background: linear-gradient(180deg, rgba(99, 102, 241, 0.12), transparent);
+  gap: 11px;
+  padding: 13px 14px 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
   flex-shrink: 0;
 }
 .vw-chat-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.24);
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #8b5cf6, #6366f1 60%, #06b6d4);
-  box-shadow: 0 6px 16px -4px rgba(99, 102, 241, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  background: radial-gradient(120% 120% at 30% 20%, rgba(28, 24, 46, 0.95), rgba(10, 9, 16, 0.98));
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.7), 0 0 16px -6px var(--vw-bot-glow);
+  cursor: pointer;
   flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
-.vw-chat-avatar svg { width: 18px; height: 18px; color: #fff; }
+.vw-chat-avatar:hover { transform: scale(1.06); border-color: rgba(165, 180, 252, 0.4); }
+.vw-chat-avatar:active { transform: scale(0.94); }
+.vw-chat-avatar:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.vw-chat-avatar .vw-bot-svg { width: 38px; height: 38px; display: block; overflow: visible; }
+
 .vw-chat-title { flex: 1; min-width: 0; }
-.vw-chat-title strong { display: block; font-size: 0.95rem; font-weight: 600; letter-spacing: -0.01em; }
-.vw-chat-title span { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--text-muted, rgba(244, 243, 247, 0.45)); }
-.vw-chat-title span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; flex-shrink: 0; }
+.vw-chat-title strong {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+.vw-chat-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted, rgba(244, 243, 247, 0.48));
+  white-space: nowrap;
+  overflow: hidden;
+}
+.vw-chat-sub::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  flex-shrink: 0;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+.vw-chat-panel.is-busy .vw-chat-sub::before {
+  background: #818cf8;
+  box-shadow: 0 0 10px #818cf8;
+  animation: vw-status-pulse 1.2s ease-in-out infinite;
+}
+@keyframes vw-status-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
+.vw-chat-sub-text { overflow: hidden; text-overflow: ellipsis; }
 .vw-demo-pill {
   font-style: normal;
-  font-size: 0.64rem;
+  font-size: 0.63rem;
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 999px;
@@ -124,10 +203,11 @@
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: #fbbf24;
   letter-spacing: 0.02em;
+  flex-shrink: 0;
 }
 .vw-chat-icon-btn {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
@@ -135,11 +215,85 @@
   display: grid;
   place-items: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-.vw-chat-icon-btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; border-color: rgba(255, 255, 255, 0.08); }
+.vw-chat-icon-btn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; border-color: rgba(255, 255, 255, 0.09); }
+.vw-chat-icon-btn.is-active { background: rgba(99, 102, 241, 0.2); color: #e0e7ff; border-color: rgba(165, 180, 252, 0.35); }
 .vw-chat-icon-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 1px; }
 .vw-chat-icon-btn svg { width: 16px; height: 16px; }
+
+/* ── Bot Style Drawer ──────────────────────────────────────── */
+.vw-style-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  background: rgba(10, 9, 18, 0.62);
+  flex-shrink: 0;
+  animation: vw-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vw-style-drawer[hidden] { display: none; }
+.vw-style-row { display: flex; align-items: center; gap: 10px; }
+.vw-style-label {
+  width: 40px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, rgba(244, 243, 247, 0.45));
+  flex-shrink: 0;
+}
+.vw-swatches { display: flex; align-items: center; gap: 8px; }
+.vw-swatch {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: var(--sw-body, #f4f3f7);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.vw-swatch::before,
+.vw-swatch::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  width: 2.5px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--sw-eye, #0d0b14);
+}
+.vw-swatch::before { left: 6px; }
+.vw-swatch::after { right: 6px; }
+.vw-swatch:hover { transform: scale(1.12); }
+.vw-swatch.is-active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.75);
+  transform: scale(1.08);
+}
+.vw-shape-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.vw-shape-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary, rgba(244, 243, 247, 0.68));
+  font: inherit;
+  font-size: 0.71rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.vw-shape-pill:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.vw-shape-pill.is-active {
+  background: rgba(99, 102, 241, 0.26);
+  border-color: rgba(165, 180, 252, 0.5);
+  color: #fff;
+}
 
 /* ── Messages ──────────────────────────────────────────────── */
 .vw-chat-messages {
@@ -158,7 +312,7 @@
 .vw-msg {
   max-width: 88%;
   font-size: 0.875rem;
-  line-height: 1.55;
+  line-height: 1.56;
   word-wrap: break-word;
   animation: vw-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -169,7 +323,7 @@
   border-radius: 18px 18px 6px 18px;
   background: linear-gradient(135deg, #6366f1, #7c3aed);
   color: #fff;
-  box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.6);
+  box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   white-space: pre-wrap;
 }
 .vw-msg--bot {
@@ -177,7 +331,8 @@
   padding: 12px 14px;
   border-radius: 18px 18px 18px 6px;
   background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-top-color: rgba(255, 255, 255, 0.12);
   color: var(--text-primary, #f4f3f7);
 }
 .vw-msg--error { border-color: rgba(244, 63, 94, 0.35); background: rgba(244, 63, 94, 0.08); color: #fecdd3; }
@@ -195,12 +350,85 @@
 .vw-msg--bot th { font-weight: 600; color: var(--text-secondary, rgba(244, 243, 247, 0.65)); background: rgba(255, 255, 255, 0.03); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; }
 .vw-msg--bot tr:last-child td { border-bottom: none; }
 
-/* Welcome */
-.vw-welcome { text-align: center; padding: 18px 10px 4px; }
-.vw-welcome .vw-chat-avatar { width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 14px; }
-.vw-welcome .vw-chat-avatar svg { width: 26px; height: 26px; }
-.vw-welcome h3 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 6px; }
-.vw-welcome p { font-size: 0.82rem; color: var(--text-secondary, rgba(244, 243, 247, 0.65)); line-height: 1.5; margin: 0 auto; max-width: 290px; }
+/* ── Welcome Hero Stage ────────────────────────────────────── */
+.vw-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: auto 0;
+  padding: 6px 10px 4px;
+}
+.vw-welcome-stage {
+  position: relative;
+  width: 98px;
+  height: 98px;
+  margin-bottom: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vw-welcome-stage:hover { transform: scale(1.06); }
+.vw-welcome-stage:active { transform: scale(0.95); }
+.vw-welcome-stage:focus-visible { outline: 2px solid rgba(165, 180, 252, 0.7); outline-offset: 4px; border-radius: 50%; }
+.vw-welcome-stage.is-boop { animation: vw-boop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes vw-boop {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.9, 1.08); }
+  70% { transform: scale(1.06, 0.96); }
+  100% { transform: scale(1); }
+}
+.vw-welcome-aura {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--vw-bot-glow) 0%, transparent 72%);
+  filter: blur(12px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.vw-welcome-bot-slot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.vw-welcome-bot-slot .vw-bot-svg {
+  width: 94px;
+  height: 94px;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.48));
+}
+.vw-welcome-fallback {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1 60%, #06b6d4);
+  color: #fff;
+}
+.vw-welcome-fallback svg { width: 28px; height: 28px; }
+.vw-welcome h3 {
+  font-size: 1.18rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #fff;
+  margin: 0 0 6px;
+}
+.vw-welcome p {
+  font-size: 0.81rem;
+  color: var(--text-secondary, rgba(244, 243, 247, 0.62));
+  line-height: 1.5;
+  margin: 0 auto;
+  max-width: 295px;
+}
 
 /* Streaming caret, message actions, stopped & retry */
 .vw-msg--bot.is-streaming::after {
@@ -269,13 +497,31 @@
 }
 .vw-retry:hover { background: rgba(244, 63, 94, 0.26); border-color: rgba(251, 113, 133, 0.65); }
 
-/* Typing indicator */
-.vw-typing { display: inline-flex; align-items: center; gap: 9px; padding: 11px 14px; }
-.vw-typing-dots { display: inline-flex; gap: 4px; }
+/* ── Live Bot Typing / Tool Status Indicator ───────────────── */
+.vw-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+}
+.vw-typing-bot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.vw-typing-bot .vw-bot-svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+  overflow: visible;
+}
+.vw-typing-dots { display: inline-flex; gap: 4px; padding: 6px 2px; }
 .vw-typing i { width: 6px; height: 6px; border-radius: 50%; background: #a5b4fc; opacity: 0.4; animation: vw-dot 1.2s infinite ease-in-out; }
 .vw-typing i:nth-child(2) { animation-delay: 0.15s; }
 .vw-typing i:nth-child(3) { animation-delay: 0.3s; }
-.vw-typing-label { font-size: 0.76rem; color: var(--text-secondary, rgba(244, 243, 247, 0.65)); }
+.vw-typing-label { font-size: 0.78rem; color: var(--text-secondary, rgba(244, 243, 247, 0.72)); }
 @keyframes vw-dot { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
 /* ── Confirm-transaction card ──────────────────────────────── */
@@ -407,28 +653,58 @@
 /* ── Suggestions ───────────────────────────────────────────── */
 .vw-chat-suggestions {
   display: flex;
-  gap: 8px;
-  padding: 4px 16px 10px;
+  gap: 7px;
+  padding: 4px 14px 10px;
   overflow-x: auto;
   scrollbar-width: none;
   flex-shrink: 0;
 }
 .vw-chat-suggestions::-webkit-scrollbar { display: none; }
-.vw-chat-suggestions.is-grid { flex-wrap: wrap; justify-content: center; overflow: visible; padding-top: 12px; }
+.vw-chat-suggestions.is-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  overflow: visible;
+  padding: 4px 14px 10px;
+}
 .vw-chip {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 7px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--text-secondary, rgba(244, 243, 247, 0.65));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.032);
+  color: var(--text-secondary, rgba(244, 243, 247, 0.72));
   font: inherit;
   font-size: 0.76rem;
+  text-align: left;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
-.vw-chip:hover { background: rgba(99, 102, 241, 0.14); border-color: rgba(99, 102, 241, 0.4); color: #fff; transform: translateY(-1px); }
+.vw-chat-suggestions.is-grid .vw-chip {
+  border-radius: 12px;
+  padding: 7px 12px;
+  white-space: normal;
+}
+.vw-chip svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.35;
+  transform: translateX(-2px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.vw-chip:hover {
+  background: rgba(99, 102, 241, 0.14);
+  border-color: rgba(165, 180, 252, 0.36);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.vw-chip:hover svg { opacity: 0.9; transform: translateX(1px); }
 
 /* ── Composer ──────────────────────────────────────────────── */
 .vw-chat-form {
@@ -436,14 +712,18 @@
   align-items: flex-end;
   gap: 8px;
   margin: 0 12px;
-  padding: 6px 6px 6px 14px;
+  padding: 6px 6px 6px 15px;
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.045);
   transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   flex-shrink: 0;
 }
-.vw-chat-form:focus-within { border-color: rgba(165, 180, 252, 0.45); background: rgba(255, 255, 255, 0.06); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1); }
+.vw-chat-form:focus-within {
+  border-color: rgba(165, 180, 252, 0.48);
+  background: rgba(255, 255, 255, 0.065);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+}
 .vw-chat-input {
   flex: 1;
   min-height: 24px;
@@ -458,7 +738,7 @@
   font-size: 0.875rem;
   line-height: 1.45;
 }
-.vw-chat-input::placeholder { color: var(--text-faint, rgba(244, 243, 247, 0.3)); }
+.vw-chat-input::placeholder { color: var(--text-faint, rgba(244, 243, 247, 0.32)); }
 .vw-chat-send {
   width: 36px;
   height: 36px;
@@ -507,8 +787,16 @@
   .vw-chat-launcher {
     right: 16px;
     bottom: calc(100px + env(safe-area-inset-bottom, 0px));
-    width: 52px;
-    height: 52px;
+    width: 56px;
+    height: 56px;
+  }
+  .vw-launcher-bot,
+  .vw-bot-svg {
+  pointer-events: none;
+}
+.vw-launcher-bot .vw-bot-svg {
+    width: 48px;
+    height: 48px;
   }
   .vw-chat-launcher::after { animation: none; display: none; }
 }
@@ -536,7 +824,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vw-chat-launcher::after { animation: none; }
-  .vw-msg--bot.is-streaming::after { animation: none; }
+  .vw-chat-launcher::after,
+  .vw-chat-panel.is-busy .vw-chat-sub::before,
+  .vw-msg--bot.is-streaming::after,
+  .vw-welcome-stage.is-boop { animation: none; }
   .vw-chat-panel, .vw-msg, .vw-confirm { transition: none; animation: none; }
 }

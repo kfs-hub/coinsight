@@ -1,12 +1,14 @@
 /**
  * VaultWealth — Vault Assistant chat widget
  *
- * Floating launcher + panel that streams responses via SSE from POST /api/chat
- * with the user's Supabase access token (and optional Demo Mode sample data).
- * Renders safe Markdown, supports Stop / Copy / Regenerate / Retry, editable
- * confirm cards with Undo, smart auto-scroll, and per-user localStorage history.
+ * Floating eye-tracking VaultBot launcher + obsidian-glass chat panel that
+ * streams responses via SSE from POST /api/chat with the user's Supabase access
+ * token (and optional Demo Mode sample data). Renders safe Markdown, supports
+ * Stop / Copy / Regenerate / Retry, editable confirm cards with Undo, smart
+ * auto-scroll, bot appearance customization, and per-user localStorage history.
  *
- * Depends on globals from supabase.js (getSupabaseClient, getCurrentUser).
+ * Depends on globals from supabase.js (getSupabaseClient, getCurrentUser)
+ * and vault-bot.js (window.VaultBot).
  */
 (function () {
   'use strict';
@@ -15,6 +17,7 @@
 
   const STORAGE_PREFIX = 'vw_chat_v2_';
   const LEGACY_STORAGE_KEY = 'vw_chat_history_v1';
+  const BOT_STYLE_KEY = 'vw_bot_style_v1';
   const MAX_STORED = 60;
   const MAX_SENT = 12;
   const MAX_CHARS = 1500;
@@ -66,13 +69,17 @@
 
   const ICONS = {
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
     stop: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-    check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+    check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
   };
+
+  const POKE_CYCLE = ['wink', 'swirl', 'orbit', 'burst', 'comet'];
 
   // ── State ────────────────────────────────────────────────────────────────
   /** @type {{role:'user'|'assistant'|'card', text?:string, error?:boolean, stopped?:boolean, draft?:object, status?:string, savedId?:string|null, errorText?:string, editing?:boolean, ts?:number}[]} */
@@ -83,11 +90,87 @@
   let userId = null;
   let firstName = '';
   let abortCtrl = null;
+  let styleDrawerOpen = false;
+  let pokeIdx = 0;
   let els = {};
+
+  // Live VaultBot instances
+  let launcherBot = null;
+  let headerBot = null;
+  let welcomeBot = null;
+  let typingBot = null;
+  let botStyle = loadBotStyle();
 
   const isDemo = () => Boolean(window.VaultOnboarding?.isDemoMode?.());
   const currentPage = () => location.pathname.replace(/^\/|\.html$/g, '') || 'dashboard';
   const isPhone = () => window.matchMedia('(max-width: 600px)').matches;
+  const hasBotEngine = () => typeof window.VaultBot?.create === 'function';
+
+  function loadBotStyle() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(BOT_STYLE_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        return {
+          theme: typeof raw.theme === 'string' ? raw.theme : 'pearl',
+          shape: typeof raw.shape === 'string' ? raw.shape : 'cercle'
+        };
+      }
+    } catch { /* ignore */ }
+    return { theme: 'pearl', shape: 'cercle' };
+  }
+
+  function saveBotStyle() {
+    try { localStorage.setItem(BOT_STYLE_KEY, JSON.stringify(botStyle)); } catch { /* quota */ }
+  }
+
+  function activeThemeMeta() {
+    const list = window.VaultBot?.THEMES || [];
+    return list.find(t => t.id === botStyle.theme) || list[0] || { glow: 'rgba(165, 180, 252, 0.35)' };
+  }
+
+  function applyBotStyle() {
+    const meta = activeThemeMeta();
+    if (els.launcher) els.launcher.style.setProperty('--vw-bot-glow', meta.glow);
+    if (els.panel) els.panel.style.setProperty('--vw-bot-glow', meta.glow);
+    [launcherBot, headerBot, welcomeBot, typingBot].forEach(bot => {
+      if (!bot) return;
+      bot.setTheme(botStyle.theme);
+      bot.setShape(botStyle.shape);
+    });
+    if (els.styleDrawer) {
+      els.styleDrawer.querySelectorAll('[data-bot-theme]').forEach(btn => {
+        const active = btn.dataset.botTheme === botStyle.theme;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      els.styleDrawer.querySelectorAll('[data-bot-shape]').forEach(btn => {
+        const active = btn.dataset.botShape === botStyle.shape;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+  }
+
+  function setStatusText(label) {
+    if (!els.subtitleText) return;
+    els.subtitleText.textContent = label || 'Ready to help';
+  }
+
+  function setBotState(stateId) {
+    headerBot?.setState(stateId);
+    if (!els.panel?.classList.contains('is-open')) {
+      launcherBot?.setState(stateId === 'idle' && unread ? 'notify' : stateId);
+    }
+  }
+
+  function pokeBot(bot) {
+    if (!bot || busy) return;
+    const nextState = POKE_CYCLE[pokeIdx % POKE_CYCLE.length];
+    pokeIdx += 1;
+    const dur = nextState === 'wink' ? 1100 : nextState === 'swirl' ? 1400 : 1850;
+    bot.pulse(nextState, dur, 'idle');
+    bot.flashExpression('heureux', dur + 400, 'neutre');
+  }
 
   function getCategories(type) {
     const source = typeof CATEGORIES !== 'undefined' ? CATEGORIES : FALLBACK_CATEGORIES;
@@ -243,6 +326,33 @@
   }
 
   // ── DOM ──────────────────────────────────────────────────────────────────
+  function buildStyleDrawerHtml() {
+    if (!hasBotEngine()) return '';
+    const themes = window.VaultBot.THEMES || [];
+    const shapes = window.VaultBot.SHAPES || [];
+    return `
+      <div class="vw-style-drawer" id="vwChatStyleDrawer" hidden>
+        <div class="vw-style-row">
+          <span class="vw-style-label">Color</span>
+          <div class="vw-swatches" role="group" aria-label="Bot color">
+            ${themes.map(t => `
+              <button type="button" class="vw-swatch ${t.id === botStyle.theme ? 'is-active' : ''}"
+                data-bot-theme="${esc(t.id)}" title="${esc(t.label)}" aria-label="${esc(t.label)} theme"
+                aria-pressed="${t.id === botStyle.theme}"
+                style="--sw-body:${esc(t.body)};--sw-eye:${esc(t.eye)}"></button>`).join('')}
+          </div>
+        </div>
+        <div class="vw-style-row">
+          <span class="vw-style-label">Shape</span>
+          <div class="vw-shape-pills" role="group" aria-label="Bot shape">
+            ${shapes.map(s => `
+              <button type="button" class="vw-shape-pill ${s.id === botStyle.shape ? 'is-active' : ''}"
+                data-bot-shape="${esc(s.id)}" aria-pressed="${s.id === botStyle.shape}">${esc(s.label)}</button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
+
   function build() {
     const launcher = document.createElement('button');
     launcher.type = 'button';
@@ -251,7 +361,7 @@
     launcher.setAttribute('aria-label', 'Open Vault assistant');
     launcher.setAttribute('aria-expanded', 'false');
     launcher.setAttribute('aria-controls', 'vwChatPanel');
-    launcher.innerHTML = `${ICONS.spark}<span class="vw-launcher-badge" id="vwChatBadge" hidden></span>`;
+    launcher.innerHTML = `<span class="vw-launcher-bot" id="vwLauncherBot"></span><span class="vw-launcher-badge" id="vwChatBadge" hidden></span>`;
 
     const panel = document.createElement('section');
     panel.className = 'vw-chat-panel';
@@ -260,14 +370,16 @@
     panel.setAttribute('aria-label', 'Vault assistant');
     panel.innerHTML = `
       <header class="vw-chat-header">
-        <div class="vw-chat-avatar">${ICONS.spark}</div>
+        <button type="button" class="vw-chat-avatar" id="vwHeaderBotBtn" title="Say hi to Vault" aria-label="Interact with Vault avatar"></button>
         <div class="vw-chat-title">
           <strong>Vault</strong>
-          <span>Your money assistant${isDemo() ? '<em class="vw-demo-pill">Demo data</em>' : ''}</span>
+          <span class="vw-chat-sub"><span class="vw-chat-sub-text" id="vwChatSubtitle">Ready to help</span>${isDemo() ? '<em class="vw-demo-pill">Demo data</em>' : ''}</span>
         </div>
+        ${hasBotEngine() ? `<button type="button" class="vw-chat-icon-btn" id="vwChatStyleToggle" title="Customize Vault" aria-label="Customize Vault appearance" aria-expanded="false">${ICONS.palette}</button>` : ''}
         <button type="button" class="vw-chat-icon-btn" id="vwChatReset" title="New chat" aria-label="Start a new chat">${ICONS.reset}</button>
         <button type="button" class="vw-chat-icon-btn" id="vwChatClose" title="Close" aria-label="Close assistant">${ICONS.close}</button>
       </header>
+      ${buildStyleDrawerHtml()}
       <div class="vw-chat-messages" id="vwChatMessages" aria-live="polite"></div>
       <div class="vw-jump-wrap">
         <button type="button" class="vw-jump" id="vwChatJump" aria-label="Scroll to latest message" hidden>↓ New message</button>
@@ -279,13 +391,18 @@
         <span class="vw-counter" id="vwChatCounter" hidden></span>
         <button type="submit" class="vw-chat-send" id="vwChatSend" aria-label="Send message" disabled>${ICONS.send}</button>
       </form>
-      <div class="vw-chat-foot">AI can make mistakes · General guidance, not financial advice · <kbd>Ctrl</kbd>+<kbd>/</kbd></div>`;
+      <div class="vw-chat-foot">AI can make mistakes · General guidance · <kbd>Ctrl</kbd>+<kbd>/</kbd></div>`;
 
     document.body.append(launcher, panel);
     els = {
       launcher,
+      launcherSlot: launcher.querySelector('#vwLauncherBot'),
       badge: launcher.querySelector('#vwChatBadge'),
       panel,
+      headerBotBtn: panel.querySelector('#vwHeaderBotBtn'),
+      subtitleText: panel.querySelector('#vwChatSubtitle'),
+      styleToggle: panel.querySelector('#vwChatStyleToggle'),
+      styleDrawer: panel.querySelector('#vwChatStyleDrawer'),
       list: panel.querySelector('#vwChatMessages'),
       jump: panel.querySelector('#vwChatJump'),
       suggestions: panel.querySelector('#vwChatSuggestions'),
@@ -295,7 +412,83 @@
       send: panel.querySelector('#vwChatSend')
     };
 
-    launcher.addEventListener('click', () => toggle(true));
+    // Mount live eye-tracking VaultBots (or fallback icon)
+    if (hasBotEngine()) {
+      launcherBot = window.VaultBot.create({
+        size: 54,
+        viewBoxHalf: 146,
+        theme: botStyle.theme,
+        shape: botStyle.shape,
+        follow: true,
+        yawMax: 24,
+        pitchMax: 18,
+        ariaLabel: 'Vault assistant'
+      });
+      els.launcherSlot.appendChild(launcherBot.el);
+
+      headerBot = window.VaultBot.create({
+        size: 38,
+        viewBoxHalf: 148,
+        theme: botStyle.theme,
+        shape: botStyle.shape,
+        follow: true,
+        paused: true,
+        yawMax: 24,
+        pitchMax: 18,
+        ariaLabel: 'Vault avatar'
+      });
+      els.headerBotBtn.appendChild(headerBot.el);
+    } else {
+      els.launcherSlot.innerHTML = ICONS.spark;
+      els.headerBotBtn.innerHTML = ICONS.spark;
+    }
+
+    applyBotStyle();
+
+    launcher.addEventListener('click', () => {
+      const opening = !els.panel.classList.contains('is-open');
+      toggle(opening);
+    });
+    launcher.addEventListener('pointerenter', () => {
+      if (!busy && !unread) launcherBot?.setExpression('curieux');
+    });
+    launcher.addEventListener('pointerleave', () => {
+      if (!busy && !unread) launcherBot?.setExpression('neutre');
+    });
+
+    els.headerBotBtn.addEventListener('click', () => pokeBot(headerBot));
+
+    els.styleToggle?.addEventListener('click', () => {
+      styleDrawerOpen = !styleDrawerOpen;
+      els.styleDrawer.hidden = !styleDrawerOpen;
+      els.styleToggle.classList.toggle('is-active', styleDrawerOpen);
+      els.styleToggle.setAttribute('aria-expanded', String(styleDrawerOpen));
+      if (styleDrawerOpen) {
+        headerBot?.flashExpression('curieux', 1200);
+        welcomeBot?.flashExpression('curieux', 1200);
+      }
+    });
+
+    els.styleDrawer?.addEventListener('click', e => {
+      const themeBtn = e.target.closest('[data-bot-theme]');
+      if (themeBtn) {
+        botStyle.theme = themeBtn.dataset.botTheme;
+        saveBotStyle();
+        applyBotStyle();
+        headerBot?.flashExpression('heureux', 900);
+        welcomeBot?.flashExpression('heureux', 900);
+        return;
+      }
+      const shapeBtn = e.target.closest('[data-bot-shape]');
+      if (shapeBtn) {
+        botStyle.shape = shapeBtn.dataset.botShape;
+        saveBotStyle();
+        applyBotStyle();
+        headerBot?.flashExpression('excite', 900);
+        welcomeBot?.flashExpression('excite', 900);
+      }
+    });
+
     panel.querySelector('#vwChatClose').addEventListener('click', () => toggle(false));
     panel.querySelector('#vwChatReset').addEventListener('click', resetChat);
     els.jump.addEventListener('click', () => {
@@ -317,6 +510,16 @@
       }
     });
     els.input.addEventListener('input', onInput);
+    els.input.addEventListener('focus', () => {
+      if (busy) return;
+      headerBot?.setExpression('attentif');
+      welcomeBot?.setExpression('attentif');
+    });
+    els.input.addEventListener('blur', () => {
+      if (busy) return;
+      headerBot?.setExpression('neutre');
+      welcomeBot?.setExpression('neutre');
+    });
     els.input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !isPhone()) {
         e.preventDefault();
@@ -339,21 +542,47 @@
 
   function setUnread(v) {
     unread = v;
-    if (els.badge) els.badge.hidden = !v;
+    if (els.badge) els.badge.hidden = !v || hasBotEngine();
+    if (launcherBot) {
+      if (v) launcherBot.setState('notify');
+      else if (!busy) launcherBot.setState('idle');
+    }
   }
 
   function toggle(open) {
     els.panel.classList.toggle('is-open', open);
+    els.launcher.classList.toggle('is-active', open);
     els.launcher.classList.toggle('is-hidden', open && isPhone());
     els.launcher.setAttribute('aria-expanded', String(open));
     document.body.classList.toggle('vw-chat-lock', open && isPhone());
+
+    headerBot?.setPaused(!open);
+    welcomeBot?.setPaused(!open);
+    launcherBot?.setPaused(open && isPhone());
+
     if (open) {
       setUnread(false);
       els.jump.hidden = true;
       scrollToEnd(false);
-      if (!isPhone()) setTimeout(() => els.input.focus(), 120);
+      if (!busy) {
+        if (!messages.length && welcomeBot) {
+          welcomeBot.spin(1.1);
+          welcomeBot.pulse('swirl', 1200, 'idle');
+        } else {
+          headerBot?.pulse('wink', 950, 'idle');
+        }
+        launcherBot?.pulse('wink', 850, 'idle');
+      }
+      if (!isPhone()) setTimeout(() => els.input.focus(), 140);
     } else {
+      styleDrawerOpen = false;
+      if (els.styleDrawer) els.styleDrawer.hidden = true;
+      if (els.styleToggle) {
+        els.styleToggle.classList.remove('is-active');
+        els.styleToggle.setAttribute('aria-expanded', 'false');
+      }
       els.launcher.classList.remove('is-hidden');
+      if (busy) launcherBot?.setState('orbit');
       els.launcher.focus({ preventScroll: true });
     }
   }
@@ -371,6 +600,9 @@
     }
     if (!busy) {
       els.send.disabled = !el.value.trim();
+      const expr = len > 0 ? 'attentif' : 'neutre';
+      headerBot?.setExpression(expr);
+      welcomeBot?.setExpression(len > 12 ? 'excite' : expr);
     }
   }
 
@@ -381,6 +613,10 @@
     saveHistory();
     els.jump.hidden = true;
     render();
+    if (els.panel.classList.contains('is-open')) {
+      welcomeBot?.spin(1.05);
+      headerBot?.pulse('swirl', 1050, 'idle');
+    }
     if (!isPhone()) els.input.focus();
   }
 
@@ -408,15 +644,59 @@
     return -1;
   }
 
+  function destroyWelcomeBot() {
+    if (welcomeBot) {
+      welcomeBot.destroy();
+      welcomeBot = null;
+    }
+  }
+
+  function mountWelcome() {
+    destroyWelcomeBot();
+    const wrap = document.createElement('div');
+    wrap.className = 'vw-welcome';
+    wrap.innerHTML = `
+      <button type="button" class="vw-welcome-stage" id="vwWelcomeBotBtn" title="Click Vault to say hi" aria-label="Interactive Vault assistant character">
+        <span class="vw-welcome-aura" aria-hidden="true"></span>
+        <span class="vw-welcome-bot-slot" id="vwWelcomeBotSlot"></span>
+      </button>
+      <h3>${esc(getGreeting())}</h3>
+      <p>Your AI money companion — analyse spending, track subscriptions, budget &amp; log entries.</p>`;
+
+    els.list.appendChild(wrap);
+    const slot = wrap.querySelector('#vwWelcomeBotSlot');
+    const btn = wrap.querySelector('#vwWelcomeBotBtn');
+
+    if (hasBotEngine()) {
+      welcomeBot = window.VaultBot.create({
+        size: 94,
+        viewBoxHalf: 150,
+        theme: botStyle.theme,
+        shape: botStyle.shape,
+        follow: true,
+        paused: !els.panel.classList.contains('is-open'),
+        yawMax: 28,
+        pitchMax: 21,
+        ariaLabel: 'Vault AI companion'
+      });
+      slot.appendChild(welcomeBot.el);
+      btn.addEventListener('click', () => {
+        btn.classList.remove('is-boop');
+        void btn.offsetWidth;
+        btn.classList.add('is-boop');
+        pokeBot(welcomeBot);
+      });
+    } else {
+      slot.innerHTML = `<div class="vw-welcome-fallback">${ICONS.spark}</div>`;
+    }
+  }
+
   function render() {
+    destroyWelcomeBot();
+    hideTyping();
     els.list.innerHTML = '';
     if (!messages.length) {
-      els.list.innerHTML = `
-        <div class="vw-welcome">
-          <div class="vw-chat-avatar">${ICONS.spark}</div>
-          <h3>${esc(getGreeting())}</h3>
-          <p>Ask me anything about your money. I can analyse your spending, track subscriptions, build a budget, plan goals and log transactions.</p>
-        </div>`;
+      mountWelcome();
     }
     const lastAssist = lastAssistantIdx();
     messages.forEach((m, idx) => els.list.appendChild(renderMessage(m, idx, idx === lastAssist)));
@@ -465,10 +745,17 @@
     els.suggestions.hidden = !show;
     els.suggestions.classList.toggle('is-grid', show && isStarter);
     els.suggestions.innerHTML = show
-      ? list.map(s => `<button type="button" class="vw-chip">${esc(s)}</button>`).join('')
+      ? list.map(s => `<button type="button" class="vw-chip"><span>${esc(s)}</span>${isStarter ? ICONS.arrow : ''}</button>`).join('')
       : '';
     els.suggestions.querySelectorAll('.vw-chip').forEach(btn => {
-      btn.addEventListener('click', () => submit(btn.textContent));
+      const prompt = btn.querySelector('span')?.textContent || btn.textContent;
+      btn.addEventListener('click', () => submit(prompt));
+      btn.addEventListener('pointerenter', () => {
+        if (!busy) welcomeBot?.setExpression('curieux');
+      });
+      btn.addEventListener('pointerleave', () => {
+        if (!busy) welcomeBot?.setExpression('neutre');
+      });
     });
   }
 
@@ -672,11 +959,13 @@
     return card;
   }
 
-  function showTyping(label = 'Thinking…') {
+  function showTyping(label = 'Thinking…', botState = 'thinking') {
+    setStatusText(label);
     let t = document.getElementById('vwTyping');
     if (t) {
       const span = t.querySelector('.vw-typing-label');
       if (span) span.textContent = label;
+      typingBot?.setState(botState);
       return;
     }
     const wasNear = nearBottom();
@@ -684,11 +973,39 @@
     t.className = 'vw-msg vw-msg--bot vw-typing';
     t.id = 'vwTyping';
     t.setAttribute('aria-label', label);
-    t.innerHTML = `<span class="vw-typing-dots"><i></i><i></i><i></i></span><span class="vw-typing-label">${esc(label)}</span>`;
+
+    if (hasBotEngine()) {
+      const slot = document.createElement('span');
+      slot.className = 'vw-typing-bot';
+      typingBot = window.VaultBot.create({
+        size: 32,
+        viewBoxHalf: 148,
+        theme: botStyle.theme,
+        shape: botStyle.shape,
+        state: botState,
+        follow: false,
+        ariaLabel: label
+      });
+      slot.appendChild(typingBot.el);
+      const lbl = document.createElement('span');
+      lbl.className = 'vw-typing-label';
+      lbl.textContent = label;
+      t.append(slot, lbl);
+    } else {
+      t.innerHTML = `<span class="vw-typing-dots"><i></i><i></i><i></i></span><span class="vw-typing-label">${esc(label)}</span>`;
+    }
+
     els.list.appendChild(t);
     notifyScroll(wasNear);
   }
-  const hideTyping = () => document.getElementById('vwTyping')?.remove();
+
+  function hideTyping() {
+    if (typingBot) {
+      typingBot.destroy();
+      typingBot = null;
+    }
+    document.getElementById('vwTyping')?.remove();
+  }
 
   // ── Networking ───────────────────────────────────────────────────────────
   async function getToken() {
@@ -707,6 +1024,7 @@
       els.send.setAttribute('aria-label', 'Stop generating');
       els.send.title = 'Stop generating';
       els.send.innerHTML = ICONS.stop;
+      els.panel.classList.add('is-busy');
     } else {
       els.send.type = 'submit';
       els.send.classList.remove('is-stop');
@@ -714,6 +1032,8 @@
       els.send.title = 'Send message';
       els.send.innerHTML = ICONS.send;
       els.send.disabled = !els.input.value.trim();
+      els.panel.classList.remove('is-busy');
+      setStatusText('Ready to help');
     }
     renderSuggestions();
     refreshActionsVisibility();
@@ -723,7 +1043,10 @@
     const wasNear = nearBottom();
     messages.push({ ...msg, ts: msg.ts || Date.now() });
     saveHistory();
-    els.list.querySelector('.vw-welcome')?.remove();
+    if (els.list.querySelector('.vw-welcome')) {
+      destroyWelcomeBot();
+      els.list.querySelector('.vw-welcome')?.remove();
+    }
     els.list.appendChild(renderMessage(messages[messages.length - 1], messages.length - 1));
     refreshActionsVisibility();
     notifyScroll(wasNear);
@@ -789,12 +1112,14 @@
     abortCtrl = new AbortController();
     setBusy(true);
     els.list.setAttribute('aria-busy', 'true');
-    showTyping('Thinking…');
+    setBotState('thinking');
+    showTyping('Thinking…', 'thinking');
 
     let streamIdx = -1;
     let streamBubble = null;
     let rafPending = false;
     let streamErrorRaised = false;
+    let replySucceeded = false;
 
     const finalizeStreamBubble = () => {
       rafPending = false;
@@ -863,6 +1188,7 @@
           if (a.kind === 'confirm_transaction' && a.draft) push({ role: 'card', draft: a.draft });
         });
         lastSuggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+        replySucceeded = true;
         return;
       }
 
@@ -870,11 +1196,16 @@
 
       const parseSse = createSseParser((eventName, data) => {
         if (eventName === 'status') {
-          showTyping(data?.label || 'Thinking…');
+          const label = data?.label || 'Analyzing…';
+          setBotState('orbit');
+          showTyping(label, 'orbit');
         } else if (eventName === 'delta') {
           hideTyping();
+          setStatusText('Replying…');
           const wasNear = nearBottom();
           if (streamIdx === -1) {
+            headerBot?.setState('idle');
+            headerBot?.setExpression('excite');
             streamIdx = push({ role: 'assistant', text: '' });
             streamBubble = els.list.querySelector(`[data-idx="${streamIdx}"]`);
             streamBubble?.classList.add('is-streaming');
@@ -885,13 +1216,16 @@
         } else if (eventName === 'action') {
           if (data?.kind === 'confirm_transaction' && data.draft) {
             push({ role: 'card', draft: data.draft });
+            headerBot?.flashExpression('surpris', 1400);
           }
         } else if (eventName === 'done') {
           lastSuggestions = Array.isArray(data?.suggestions) ? data.suggestions : [];
+          replySucceeded = true;
         } else if (eventName === 'error') {
           streamErrorRaised = true;
           hideTyping();
           finalizeStreamBubble();
+          headerBot?.pulse('alert', 1700, 'idle');
           push({ role: 'assistant', error: true, text: data?.error || 'The assistant ran into a problem. Please try again.' });
         }
       });
@@ -916,9 +1250,12 @@
           finalizeStreamBubble();
           saveHistory();
         }
+        headerBot?.setState('idle');
+        headerBot?.flashExpression('timide', 1400, 'neutre');
       } else {
         console.error('[Vault] chat error:', err);
         finalizeStreamBubble();
+        headerBot?.pulse('alert', 1700, 'idle');
         if (!streamErrorRaised) {
           push({
             role: 'assistant',
@@ -930,9 +1267,17 @@
     } finally {
       abortCtrl = null;
       els.list.removeAttribute('aria-busy');
+      if (replySucceeded) {
+        headerBot?.pulse('wink', 1100, 'idle');
+        headerBot?.flashExpression('heureux', 1500, 'neutre');
+      } else if (!streamErrorRaised) {
+        headerBot?.setState('idle');
+      }
       const last = messages[messages.length - 1];
       if (!els.panel.classList.contains('is-open') && last && last.role !== 'user') {
         setUnread(true);
+      } else if (!unread) {
+        launcherBot?.setState('idle');
       }
       setBusy(false);
       if (!isPhone() && els.panel.classList.contains('is-open')) els.input.focus();
@@ -967,11 +1312,14 @@
       if (error) throw error;
       m.savedId = data?.id || null;
       m.status = 'saved';
+      headerBot?.pulse('burst', 1700, 'idle');
+      headerBot?.flashExpression('heureux', 2000, 'neutre');
       window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
     } catch (err) {
       console.error('[Vault] save failed:', err);
       m.status = 'error';
       m.errorText = err.message || 'Could not save. Please try again.';
+      headerBot?.pulse('alert', 1600, 'idle');
     }
     saveHistory();
     const card = els.list.querySelector(`[data-idx="${idx}"]`);
@@ -993,6 +1341,7 @@
       if (error) throw error;
       m.status = 'undone';
       m.savedId = null;
+      headerBot?.flashExpression('confus', 1100, 'neutre');
       window.dispatchEvent(new CustomEvent('vaultwealth:refresh'));
     } catch (err) {
       console.error('[Vault] undo failed:', err);
