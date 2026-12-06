@@ -7,6 +7,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
+  color-scheme: dark;
   --bg: #120f17;
   --text: #f2f1f5;
   --muted: rgba(242, 241, 245, 0.55);

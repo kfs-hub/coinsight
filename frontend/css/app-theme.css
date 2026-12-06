@@ -12,6 +12,8 @@
    to avoid render-blocking CSS @import waterfalls. */
 
 :root {
+  color-scheme: dark;
+
   /* Surface colors */
   --bg-space:           #09080e;
   --bg-base:            #0d0b14;
@@ -1169,6 +1171,31 @@ body::after {
   background: var(--bg-input-focus);
   border-color: var(--border-bright);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+}
+
+/* Native dark dropdowns (prevents white popup menus on Windows/Chromium) */
+select,
+select.form-control,
+.filter-select {
+  color-scheme: dark;
+  background-color: var(--bg-card-solid, #12101b);
+  color: var(--text-primary, #f4f3f7);
+}
+
+select.form-control:focus,
+.filter-select:focus {
+  background-color: #181526;
+}
+
+select option,
+select optgroup {
+  background-color: #14121f;
+  color: #f4f3f7;
+}
+
+select option:checked {
+  background-color: #2b2648;
+  color: #ffffff;
 }
 
 .search-input-wrapper {

@@ -648,6 +648,9 @@
   outline: none;
 }
 .vw-input:focus { border-color: rgba(165, 180, 252, 0.55); }
+select.vw-input { background-color: #14121f; color: #f4f3f7; }
+select.vw-input option,
+select.vw-input optgroup { background-color: #14121f; color: #f4f3f7; }
 
 /* Smart-scroll jump pill */
 .vw-jump-wrap {
