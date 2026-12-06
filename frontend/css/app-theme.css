@@ -217,30 +217,38 @@ body::after {
 }
 
 .brand-icon-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%);
-  border: 1px solid rgba(99, 102, 241, 0.38);
+  width: 30px;
+  height: 30px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: #a5b4fc;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 0 12px rgba(99, 102, 241, 0.2);
+  overflow: visible;
+  box-shadow: none;
   flex-shrink: 0;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.brand-icon-mark img,
 .brand-icon-mark svg {
-  width: 18px;
-  height: 18px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 10px rgba(139, 92, 246, 0.32));
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .brand:hover .brand-icon-mark {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(99, 102, 241, 0.45);
-  border-color: rgba(99, 102, 241, 0.65);
-  transform: scale(1.04);
+  transform: scale(1.06);
+}
+
+.brand:hover .brand-icon-mark img,
+.brand:hover .brand-icon-mark svg {
+  filter: drop-shadow(0 3px 14px rgba(167, 139, 250, 0.58));
 }
 
 .brand .brand-text,
@@ -279,18 +287,21 @@ body::after {
   width: 36px;
   height: 36px;
   border-radius: 9999px;
-  background: rgba(18, 15, 28, 0.9);
+  background: rgba(18, 15, 28, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
+  overflow: hidden;
   color: #ffffff;
 }
 
+.nav.scrolled .brand-icon-mark img,
+.navbar-top.scrolled .brand-icon-mark img,
 .nav.scrolled .brand-icon-mark svg,
 .navbar-top.scrolled .brand-icon-mark svg {
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
 }
 
 /* Center Nav Links Pill Dock (36px unified height) */
@@ -801,10 +812,13 @@ body::after {
   gap: 0.45rem;
 }
 
+.app-foot-brand img,
 .app-foot-brand svg {
-  width: 14px;
-  height: 14px;
-  opacity: 0.85;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  opacity: 0.9;
   flex-shrink: 0;
 }
 

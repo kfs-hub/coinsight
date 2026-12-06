@@ -69,9 +69,11 @@
   transform: translateX(-50%) translateY(-6px);
 }
 
+#coinTopLoaderMark img,
 #coinTopLoaderMark svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
   display: block;
   animation: coinPulseGlow 1.4s ease-in-out infinite;
 }

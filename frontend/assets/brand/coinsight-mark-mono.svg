@@ -1,16 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="Coinsight monochrome mark">
+  <!-- Bold sculpted C arc -->
   <path
-    d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3"
+    d="M 358 148 A 152 152 0 1 0 358 364"
     stroke="currentColor"
-    stroke-width="48"
+    stroke-width="64"
     stroke-linecap="round"
   />
+  <!-- Ascending stepped growth bars nested inside the C -->
   <path
-    d="M 156 304 L 224 236 L 268 276 L 336 192"
-    stroke="currentColor"
-    stroke-width="46"
-    stroke-linecap="round"
-    stroke-linejoin="round"
+    d="M 206 346 L 206 312 C 206 286 226 268 252 268 L 258 268 L 258 346 Z"
+    fill="currentColor"
+    opacity="0.72"
   />
-  <circle cx="394" cy="122" r="32" fill="currentColor"/>
+  <path
+    d="M 264 346 L 264 276 C 264 246 286 226 316 226 L 322 226 L 322 346 Z"
+    fill="currentColor"
+    opacity="0.86"
+  />
+  <path
+    d="M 328 346 L 328 232 C 328 198 354 176 388 176 L 396 176 L 396 276 C 396 314 368 346 328 346 Z"
+    fill="currentColor"
+  />
 </svg>

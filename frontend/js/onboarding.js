@@ -427,7 +427,7 @@
         <div class="vw-welcome-hero__top">
           <div>
             <span class="vw-welcome-hero__eyebrow">
-              <svg width="13" height="13" viewBox="0 0 512 512" fill="none" aria-hidden="true"><path d="M 433.7 208.4 A 184 184 0 1 1 303.6 78.3" stroke="currentColor" stroke-width="52" stroke-linecap="round"/><path d="M 156 304 L 224 236 L 268 276 L 336 192" stroke="#38bdf8" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><circle cx="394" cy="122" r="34" fill="#10b981"/></svg>
+              <img src="/assets/brand/coinsight-icon.png?v=3" alt="" width="15" height="15" aria-hidden="true" decoding="async">
               Quick Start
             </span>
             <h2 class="vw-welcome-hero__title">Welcome${firstName ? `, <em>${escapeSimple(firstName)}</em>` : ' to <em>Coinsight</em>'}. Let’s set up your account.</h2>

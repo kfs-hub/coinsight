@@ -122,6 +122,14 @@
   margin-bottom: 0.85rem;
 }
 
+.vw-welcome-hero__eyebrow img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
 .vw-welcome-hero__title {
   font-size: clamp(1.45rem, 2.6vw, 1.9rem);
   font-weight: 400;
