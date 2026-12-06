@@ -427,7 +427,7 @@
         <div class="vw-welcome-hero__top">
           <div>
             <span class="vw-welcome-hero__eyebrow">
-              <img src="/assets/brand/coinsight-icon.png?v=3" alt="" width="15" height="15" aria-hidden="true" decoding="async">
+              <img src="/assets/brand/icon-192.png?v=3" alt="" width="15" height="15" aria-hidden="true" decoding="async">
               Quick Start
             </span>
             <h2 class="vw-welcome-hero__title">Welcome${firstName ? `, <em>${escapeSimple(firstName)}</em>` : ' to <em>Coinsight</em>'}. Let’s set up your account.</h2>

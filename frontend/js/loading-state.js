@@ -8,7 +8,7 @@
   'use strict';
 
   // 1. Coin Top-Level Navigation Progress Bar + Brand Mark Indicator
-  const BRAND_MARK_SVG = '<img src="/assets/brand/coinsight-icon.png?v=3" alt="" width="16" height="16" aria-hidden="true" decoding="async">';
+  const BRAND_MARK_SVG = '<img src="/assets/brand/icon-192.png?v=3" alt="" width="16" height="16" aria-hidden="true" decoding="async">';
 
   const CoinLoader = {
     bar: null,
