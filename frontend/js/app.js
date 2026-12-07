@@ -585,8 +585,8 @@ function closeModal(modal) {
   async function ensureUploadBundleLoaded() {
     if (!loadPromise) {
       loadPromise = (async () => {
-        loadStylesheet('css/upload.css?v=4');
-        // Load vendor libraries in parallel, then parser & upload UI in order
+        loadStylesheet('css/upload.css?v=8');
+        // Load vendor libraries in parallel, then modular parser & upload UI in order
         await Promise.all([
           typeof XLSX !== 'undefined'
             ? Promise.resolve()
@@ -600,9 +600,9 @@ function closeModal(modal) {
             'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
         if (typeof window.StatementParser === 'undefined') {
-          await loadScript('js/statement-parser.js?v=4');
+          await import('./statement-parser/index.js?v=6');
         }
-        await loadScript('js/statement-upload.js?v=4');
+        await loadScript('js/statement-upload.js?v=8');
       })().catch((err) => {
         loadPromise = null;
         throw err;
@@ -611,12 +611,12 @@ function closeModal(modal) {
     return loadPromise;
   }
 
-  window.openStatementUploadModal = async function lazyOpenStatementUploadModal() {
+  window.openStatementUploadModal = async function lazyOpenStatementUploadModal(initialTab = 'upload') {
     window.CoinLoader?.start();
     try {
       await ensureUploadBundleLoaded();
       if (window.openStatementUploadModal !== lazyOpenStatementUploadModal) {
-        window.openStatementUploadModal();
+        window.openStatementUploadModal(initialTab);
       }
     } catch (err) {
       console.error('[Coinsight] Could not load statement upload module:', err);
