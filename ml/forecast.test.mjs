@@ -88,5 +88,14 @@ test('predicts only from the trailing 3 months of a long statement', () => {
   assert.equal(Math.round(r.forecast), 1300);
 });
 
+test('picks lowest-MAE model once OLS is beaten by >3% (no compounding 3% bar)', () => {
+  // OLS MAE 751.8, Theil–Sen MAE 712.2 (>3% below OLS), Holt MAE 692.76 (<3% below Theil–Sen, >3% below OLS)
+  const f = forecastSeries([1706, 1460, 518, 1170, 1257, 1396, 856, 1931]);
+  const byName = Object.fromEntries(f.comparison.map((c) => [c.model, c.backtestMae]));
+  assert.ok(byName['theil-sen'] < byName.ols * 0.97);
+  assert.ok(byName.holt < byName['theil-sen'] && byName.holt >= byName['theil-sen'] * 0.97);
+  assert.equal(f.model, 'holt');
+});
+
 console.log(`\n${passed} tests passed`);
 

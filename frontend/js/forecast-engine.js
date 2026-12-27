@@ -267,10 +267,14 @@ export function forecastSeries(Y, fullSeries = null) {
   // otherwise evaluate on Y.
   const history = (fullSeries && fullSeries.length >= MIN_MONTHS) ? fullSeries : Y;
   const candidates = Object.entries(MODELS).map(([name, fit]) => ({ name, fit, bt: backtest(history, fit) }));
-  let chosen = candidates[0];
-  if (candidates[0].bt.folds >= 2) {
-    for (const c of candidates) {
-      if (c.bt.mae != null && c.bt.mae < chosen.bt.mae * 0.97) chosen = c; // must beat OLS by >3%
+  const ols = candidates[0];
+  let chosen = ols;
+  if (ols.bt.folds >= 2 && ols.bt.mae != null) {
+    const threshold = ols.bt.mae * 0.97; // must beat OLS by >3%
+    for (const c of candidates.slice(1)) {
+      if (c.bt.mae != null && c.bt.mae < threshold && c.bt.mae < chosen.bt.mae) {
+        chosen = c;
+      }
     }
   }
 
